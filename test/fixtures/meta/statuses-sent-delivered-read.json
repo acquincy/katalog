@@ -1,0 +1,67 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "200000000000001",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "2349000000001",
+              "phone_number_id": "100000000000001"
+            },
+            "statuses": [
+              {
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjAOUT00001AA==",
+                "status": "sent",
+                "timestamp": "1797501601",
+                "recipient_id": "2348031234567",
+                "recipient_user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+                "conversation": {
+                  "id": "CONVERSATION_ID_PLACEHOLDER",
+                  "origin": {
+                    "type": "service"
+                  }
+                },
+                "pricing": {
+                  "billable": true,
+                  "pricing_model": "PMP",
+                  "category": "service",
+                  "type": "regular"
+                }
+              },
+              {
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjAOUT00001AA==",
+                "status": "delivered",
+                "timestamp": "1797501602",
+                "recipient_id": "2348031234567",
+                "recipient_user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+                "conversation": {
+                  "id": "CONVERSATION_ID_PLACEHOLDER",
+                  "origin": {
+                    "type": "service"
+                  }
+                },
+                "pricing": {
+                  "billable": true,
+                  "pricing_model": "PMP",
+                  "category": "service",
+                  "type": "regular"
+                }
+              },
+              {
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjAOUT00001AA==",
+                "status": "read",
+                "timestamp": "1797501605",
+                "recipient_id": "2348031234567",
+                "recipient_user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

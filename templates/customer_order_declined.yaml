@@ -1,0 +1,9 @@
+name: customer_order_declined
+category: UTILITY
+language: en
+stage: 1
+intents: [declined]
+body: "Order update: {{1}} could not fulfil your order {{2}}. Reason: {{3}}. You were not charged."
+example: ["Amaka Styles", "KT-4821", "Out of stock"]
+buttons:
+  - { type: QUICK_REPLY, text: See other items }

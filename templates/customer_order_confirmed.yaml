@@ -1,0 +1,12 @@
+# ⚠️ Verify (§8.7): whether Meta accepts bank account details inside a UTILITY template body. Fallback ready
+# in the spec: a template whose button opens the session window and triggers c.payment_details.
+name: customer_order_confirmed
+category: UTILITY
+language: en
+stage: 1
+intents: [payment_details]
+body: "Order update: {{1}} confirmed your order {{2}}. Pay ₦{{3}} by bank transfer to {{4}}, account {{5}} ({{6}}). This account is only for this order and expires at {{7}}. Payment is confirmed automatically."
+example: ["Amaka Styles", "KT-4821", "35,000", "Wema Bank", "9912345678", "KATALOG/AMAKA STYLES", "2:05pm"]
+buttons:
+  - { type: QUICK_REPLY, text: "I've paid" }
+  - { type: QUICK_REPLY, text: Cancel order }

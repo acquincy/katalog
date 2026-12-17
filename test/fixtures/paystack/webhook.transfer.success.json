@@ -1,0 +1,1 @@
+{ "event": "transfer.success", "data": { "reference": "unrelated-transfer", "amount": 100000, "currency": "NGN" } }

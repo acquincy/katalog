@@ -1,0 +1,56 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "200000000000001",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "2349000000001",
+              "phone_number_id": "100000000000001"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Tunde"
+                },
+                "wa_id": "2348031234567",
+                "user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+              }
+            ],
+            "messages": [
+              {
+                "from": "2348031234567",
+                "from_user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjAORDER001AA==",
+                "timestamp": "1797501680",
+                "type": "order",
+                "order": {
+                  "catalog_id": "300000000000001",
+                  "text": "Please deliver to Yaba",
+                  "product_items": [
+                    {
+                      "product_retailer_id": "AMK-P12-V2",
+                      "quantity": 2,
+                      "item_price": 15000,
+                      "currency": "NGN"
+                    },
+                    {
+                      "product_retailer_id": "AMK-P11-V1",
+                      "quantity": 1,
+                      "item_price": 5000,
+                      "currency": "NGN"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

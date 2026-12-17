@@ -1,0 +1,7 @@
+name: customer_partial_payment
+category: UTILITY
+language: en
+stage: 1
+intents: [partial_payment]
+body: "We received ₦{{1}} for order {{2}}. ₦{{3}} is still outstanding. Please send it to account {{4}} ({{5}})."
+example: ["30,000", "KT-4821", "5,000", "9912345679", "Wema Bank"]

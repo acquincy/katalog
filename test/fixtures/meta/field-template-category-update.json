@@ -1,0 +1,21 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "200000000000001",
+      "changes": [
+        {
+          "value": {
+            "message_template_id": 9900000000000001,
+            "message_template_name": "seller_new_order",
+            "message_template_language": "en",
+            "previous_category": "UTILITY",
+            "new_category": "MARKETING",
+            "correct_category": "MARKETING"
+          },
+          "field": "template_category_update"
+        }
+      ]
+    }
+  ]
+}

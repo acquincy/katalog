@@ -1,0 +1,13 @@
+{
+  "status": true,
+  "message": "Reference check successful",
+  "data": {
+    "status": "pending_bank_transfer",
+    "reference": "KT-4821-1",
+    "amount": 3500000,
+    "account_name": "KATALOG/AMAKA STYLES",
+    "account_number": "9912345678",
+    "bank": { "slug": "wema-bank", "name": "Wema Bank", "id": 20 },
+    "account_expires_at": "2026-12-17T14:45:00.000Z"
+  }
+}

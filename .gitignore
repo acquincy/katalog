@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.data/
+*.log
+.env
+.env.local
+.env.*.local
+!.env.example
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/*
+!.vscode/extensions.json
+.idea/
+# local flow keys / secrets never live in the repo
+*.pem
+*.key
+.vitest/

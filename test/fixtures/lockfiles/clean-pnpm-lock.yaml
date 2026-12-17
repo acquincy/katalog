@@ -1,0 +1,13 @@
+lockfileVersion: '9.0'
+
+importers:
+  .:
+    dependencies:
+      zod:
+        specifier: ^4.0.0
+        version: 4.0.0
+
+packages:
+
+  zod@4.0.0:
+    resolution: {integrity: sha512-fixture}

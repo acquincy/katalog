@@ -1,0 +1,10 @@
+name: seller_order_paid
+category: UTILITY
+language: en
+stage: 1
+intents: [paid]
+body: "Payment received for order {{1}}: ₦{{2}} from {{3}}. Please deliver to {{4}}."
+example: ["KT-4821", "35,000", "Tunde Bakare", "12 Herbert Macaulay Way, Yaba"]
+buttons:
+  - { type: QUICK_REPLY, text: Dispatched }
+  - { type: QUICK_REPLY, text: Delivered }

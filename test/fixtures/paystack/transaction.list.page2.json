@@ -1,0 +1,8 @@
+{
+  "status": true,
+  "message": "Transactions retrieved",
+  "data": [
+    { "id": 3, "status": "success", "reference": "KT-4823-2", "amount": 100000, "currency": "NGN", "fees": 1500, "paid_at": "2026-12-17T15:10:00.000Z", "channel": "bank_transfer" }
+  ],
+  "meta": { "total": 3, "perPage": 2, "page": 2, "pageCount": 2 }
+}

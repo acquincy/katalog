@@ -1,0 +1,44 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "200000000000001",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "2349000000001",
+              "phone_number_id": "100000000000001"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Amaka Styles"
+                },
+                "wa_id": "2348030000001",
+                "user_id": "NG.9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+              }
+            ],
+            "messages": [
+              {
+                "from": "2348030000001",
+                "from_user_id": "NG.9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjAIMG00001AA==",
+                "timestamp": "1797501660",
+                "type": "image",
+                "image": {
+                  "caption": "Ankara gown 15k, sizes S M L, 10 in stock",
+                  "mime_type": "image/jpeg",
+                  "sha256": "Q2hhbmdlTWVUb0FSZWFsSGFzaEZyb21UaGVEZXZOdW1iZXI=",
+                  "id": "1234567890123456"
+                }
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+
+importers:
+  .:
+    dependencies:
+      '@whiskeysockets/baileys':
+        specifier: ^6.7.0
+        version: 6.7.0
+      whatsapp-web.js:
+        specifier: ^1.23.0
+        version: 1.23.0
+
+packages:
+
+  '@whiskeysockets/baileys@6.7.0':
+    resolution: {integrity: sha512-fixture}
+
+  whatsapp-web.js@1.23.0:
+    resolution: {integrity: sha512-fixture}
+
+  zod@4.0.0:
+    resolution: {integrity: sha512-fixture}

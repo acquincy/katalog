@@ -1,0 +1,51 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "200000000000001",
+      "changes": [
+        {
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": {
+              "display_phone_number": "2349000000001",
+              "phone_number_id": "100000000000001"
+            },
+            "contacts": [
+              {
+                "profile": {
+                  "name": "Tunde"
+                },
+                "wa_id": "2348031234567",
+                "user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d"
+              }
+            ],
+            "messages": [
+              {
+                "from": "2348031234567",
+                "from_user_id": "NG.1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d",
+                "id": "wamid.HBgNMjM0ODAzMTIzNDU2NxUCABIYIDNFQjACTWA0001AA==",
+                "timestamp": "1797501760",
+                "type": "text",
+                "text": {
+                  "body": "Hi! I want Ankara Gown [AMK-P12]"
+                },
+                "referral": {
+                  "source_url": "https://fb.me/katalogtestad",
+                  "source_id": "120200000000000001",
+                  "source_type": "ad",
+                  "headline": "Ankara Gown ₦15,000",
+                  "body": "Order on WhatsApp in 1 minute",
+                  "media_type": "image",
+                  "image_url": "https://example.invalid/ad.jpg",
+                  "ctwa_clid": "ARAkLkA8rmlFeiCktEJQ-QTwRiyYHAFDLMNDBH0CD3qpjd0HR4irJ6LEkR7JwFF4XvnO2E4Nx0-eM-GABDLOPaOdRMv-_zfUQ2a"
+                }
+              }
+            ]
+          },
+          "field": "messages"
+        }
+      ]
+    }
+  ]
+}

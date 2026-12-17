@@ -1,0 +1,10 @@
+# {{3}} = "The seller did not respond." / "Payment was not received."
+name: customer_order_expired
+category: UTILITY
+language: en
+stage: 1
+intents: [expired_confirm, expired_payment]
+body: "Your order {{1}} with {{2}} has expired. {{3}} You were not charged."
+example: ["KT-4821", "Amaka Styles", "The seller did not respond."]
+buttons:
+  - { type: QUICK_REPLY, text: Order again }

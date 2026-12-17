@@ -1,0 +1,7 @@
+name: customer_order_dispatched
+category: UTILITY
+language: en
+stage: 1
+intents: [dispatched]
+body: "Your order {{1}} from {{2}} is on the way 🚚."
+example: ["KT-4821", "Amaka Styles"]
