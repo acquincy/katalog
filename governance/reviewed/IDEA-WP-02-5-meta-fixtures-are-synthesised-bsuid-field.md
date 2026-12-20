@@ -108,3 +108,15 @@ The tolerant parser (park, never crash) is the right meanwhile choice. But §13.
 
 - [x] Parked in `governance/reviewed/` with status `parked`; owner and blocked WP named.
 - [x] Register rebuilt.
+
+---
+
+## Evidence added 2026-12-17 (whatsapp-platform-engineer, Meta test number)
+
+Two real webhooks were recorded and scrubbed: `recorded-text-hi.json` and `recorded-status-failed-account-locked.json`.
+
+- **Confirmed on real traffic:** `messages[].from_user_id` and `contacts[].user_id`. The value is `NG.` followed by digits, not hex as in our synthesised fixtures.
+- **Not seen:** `statuses[].recipient_user_id` was absent from the real failed status, although Meta's BSUID page lists it. Keep it optional.
+- **Still open:** `contacts[].profile.username`, `order` quantity type, the `pricing` object (absent on the failed status), and recordings for buttons, lists, images, Flows and delivered/read. These need a working reply, which is blocked by IDEA-WP-02-10.
+
+The verdict above is unchanged; this is for the spec-keeper to review.

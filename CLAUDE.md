@@ -1,5 +1,27 @@
 # Katalog - binding rules for every agent and developer
 
+> **Founder directive, 2026-12-19 (IDEA-WP-22-1, amendment pending):** the main project is now the
+> **Next.js web app at the repository root** - a mobile-first seller dashboard plus a shareable shop link
+> (`app/`, `components/`, `lib/`; see `README.md`). The WhatsApp bot this file describes is set aside in
+> **`whatsapp-bot/`** (its own `package.json`; run its commands from that folder). Until KATALOG.md and this file
+> are rewritten through the gate, read the rules below this way: sections 2-5 bind code in `whatsapp-bot/`;
+> for the web app, D-04/D-06/D-07/D-09/D-10/D-15 are superseded by the directive, and everything else still
+> holds (kobo integers, E.164-without-plus phones, the naming contract, seller confirms before payment, paid only
+> from the provider, never hold funds, no email, official WhatsApp APIs only). The Review Gate (section 6) is
+> unchanged and `node tools/gate.mjs` still runs from the root.
+>
+> **Founder directive, 2026-12-19 (IDEA-WP-22-2, amendment pending):** the web app is a **catalogue and sharing
+> tool only**. It takes no orders, no payments and no customer details. The customer's cart lives in their own
+> browser; one button opens the seller's WhatsApp chat with the item list, the total and a link to the cart. Do
+> not add checkout, order records, order tracking or customer accounts to the web app.
+>
+> **Founder directive, 2026-12-20 (IDEA-WP-22-3, amendment pending):** web-app **sellers** sign in with an email
+> and password, and confirm a new account with an emailed 6-digit code. For that one purpose "no email" and "no
+> login" (PR-3, D-08, D-12, D-19) are superseded. Today the screens (`/sign-in`, `/sign-up`, `/verify-email`)
+> are a **walk-through only**: no password is checked or stored, no email is sent, and the `katalog_demo_session`
+> cookie (which only picks the shop file) is not access control. Each sign-up gets its own empty shop under
+> `.data/web/accounts/`, keyed by a sha256 of the email. Do not treat the dashboard as protected until real sign-in is built and security-reviewed.
+
 Katalog is WhatsApp-native commerce for Nigerian sellers: a seller builds a catalogue by chat, posts it to
 Status, a customer orders in chat, the seller confirms, the customer pays a per-order bank account, and both
 sides see "paid" from the bank. Everything happens on WhatsApp.

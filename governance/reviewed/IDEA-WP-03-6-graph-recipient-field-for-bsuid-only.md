@@ -90,3 +90,16 @@ The guessed field affects only customers without a phone, which is a minority at
 
 - [x] Parked in `governance/reviewed/` with status `parked`.
 - [x] Register rebuilt.
+
+---
+
+## Evidence added 2026-12-17 (whatsapp-platform-engineer, Meta test number)
+
+Source: https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids and the get-started page, read 2026-12-17.
+
+- Meta documents `recipient` in place of `to` for a BSUID send, which is what `recipientFields()` does.
+- The full value is needed, including the country prefix and the period. A BSUID works only for numbers in the same business portfolio, and not for one-tap, zero-tap or copy-code authentication templates.
+- From a summary of the page, not read word for word: if both fields are sent, `to` wins, and unsupported message types fail with 131062.
+- **Not tested with a real send.** That is blocked by IDEA-WP-02-10.
+
+The verdict above is unchanged; this is for the spec-keeper to review.

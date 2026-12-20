@@ -1,0 +1,67 @@
+{
+  "name": "katalog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Katalog - WhatsApp-native commerce for Nigerian sellers. Source of truth: KATALOG.md",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.33.2",
+  "scripts": {
+    "dev": "tsx tools/dev.ts",
+    "dev:web": "tsx watch apps/web/main.ts",
+    "dev:worker": "tsx watch apps/worker/main.ts",
+    "dev:scheduler": "tsx watch apps/worker/scheduler.ts",
+    "start:web": "tsx apps/web/main.ts",
+    "start:worker": "tsx apps/worker/main.ts",
+    "start:scheduler": "tsx apps/worker/scheduler.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "depcheck": "depcruise apps modules db tools test --config .dependency-cruiser.cjs",
+    "lockfile:check": "node tools/check-lockfile.mjs",
+    "db:migrate": "tsx tools/db-migrate.ts",
+    "db:seed": "tsx tools/db-seed.ts",
+    "sim": "tsx apps/sim/main.ts",
+    "gate": "node ../tools/gate.mjs",
+    "tools:paystack-spike": "tsx tools/paystack-spike.ts",
+    "tools:replay-webhook": "tsx tools/replay-webhook.ts",
+    "ci": "pnpm lockfile:check && pnpm typecheck && pnpm lint && pnpm depcheck && pnpm test"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "msgpackr-extract"
+    ]
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "bullmq": "^6.7.15",
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "kysely": "^0.29.10",
+    "libphonenumber-js": "^1.13.19",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "undici": "^8.14.1",
+    "uuidv7": "^1.2.1",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "dependency-cruiser": "^18.9.1",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "pino-pretty": "^13.2.0",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

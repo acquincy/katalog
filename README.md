@@ -1,78 +1,70 @@
 # Katalog
 
-WhatsApp-native commerce for Nigerian sellers: a seller builds a catalogue by chat, posts it to Status, a customer
-orders in chat, the seller confirms, the customer pays a per-order bank account, and both sides see "paid" from the
-bank. Everything happens on WhatsApp.
+A mobile-first seller app for Nigerian sellers: add products, set prices, and share one link everywhere you sell.
 
-- **Source of truth:** [`KATALOG.md`](KATALOG.md) (never read it whole - see the section index in `governance/ORG.md`).
-- **Rules for every contributor/agent:** [`CLAUDE.md`](CLAUDE.md). Ideas and spec questions go through the Review Gate
-  (`pnpm gate new ...`).
-- **Module contracts:** [`CONTRACTS.md`](CONTRACTS.md).
+- **Seller dashboard** (`/`) - shop link, what is live, quick share.
+- **Products** (`/products`) - add with a photo, name and price; change a price or hide a product in one tap.
+- **Share** (`/share`) - shop link, QR code, and one-tap posting to WhatsApp, Instagram, Facebook, X and Telegram.
+- **Shop link** (`/s/<shop>`) - what customers open: browse, add to cart, then one button sends the list
+  to the seller on WhatsApp with a link to the cart.
 
-## Requirements
+Katalog is a catalogue and a way to share it. It takes no orders, no payments and no customer details:
+the sale happens in the seller's chat.
 
-Node.js 24+, pnpm 10 (`corepack enable`). Docker is optional (see "Without Docker").
+Built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and shadcn/ui.
 
-## Quickstart with Docker (KATALOG.md §13.4)
+## Run it
 
-```bash
-corepack enable && pnpm install
-cp .env.example .env.local              # placeholders only; fill real dev values locally, never commit them
-docker compose up -d postgres redis     # Postgres 16, Redis 7 (noeviction, AOF)
-pnpm db:migrate && pnpm db:seed         # shop amaka-styles / AMK with P1..P12, MTK, Tunde, Chioma
-pnpm dev                                # web on :3000, worker, scheduler (tsx watch, three processes)
-curl localhost:3000/healthz
 ```
-
-## Quickstart without Docker
-
-```bash
 pnpm install
-cp .env.example .env.local
-# in .env.local:
-#   DATABASE_URL=pglite://.data/pglite     (in-process Postgres on disk, dev only)
-#   REDIS_URL=memory://                    (in-memory queue, dev only)
-pnpm db:migrate && pnpm db:seed
-pnpm dev                                # web + worker + scheduler in ONE process (PGlite cannot be shared)
+pnpm dev
 ```
 
-Staging/prod refuse `pglite://` and `memory://` at boot.
+Open http://localhost:3000. You land on sign-in; "Create an account" walks through sign-up and the email
+code (any details work, see below). Setup then asks for a shop name, a WhatsApp number and a profile photo;
+leave "Fill it with sample products" on to get four products to play with.
 
-## Commands
+To try it on a phone on the same Wi-Fi, open the "Network" address `pnpm dev` prints (for example
+`http://192.168.1.20:3000`). To make shared links point at a tunnel or domain, set `KATALOG_PUBLIC_URL`.
 
 | Command | What it does |
 |---|---|
-| `pnpm test` | Vitest: unit + contract + DB tests on PGlite (no Docker). Real Postgres/Redis tests run when reachable, else are reported as skipped |
-| `pnpm typecheck` | `tsc --noEmit` (strict) |
-| `pnpm lint` | ESLint incl. import restrictions (Graph client only in notify, provider SDKs only in payments, no WhatsApp-automation packages) |
-| `pnpm depcheck` | dependency-cruiser: §13.3 module rules (import other modules only via `index.ts`, platform depends on nothing, ...) |
-| `pnpm lockfile:check` | Fails if the lockfile contains baileys / whatsapp-web.js / venom-bot / wppconnect (§13.6 rule 15) |
-| `pnpm db:migrate` / `pnpm db:seed` | Forward-only SQL migrations (`db/migrations`) / dev seed (`db/seed`) |
-| `pnpm dev` | Local processes (see above) |
-| `pnpm sim` | Local WhatsApp simulator CLI (needs `WA_TRANSPORT=sim pnpm dev`; see `apps/sim/README.md`) |
-| `pnpm gate ...` | Review Gate CLI (`governance/`) |
-| `pnpm ci` | Everything CI runs |
+| `pnpm dev` | Start the app |
+| `pnpm build` / `pnpm start` | Production build and server |
+| `pnpm test` | Unit tests (money, phones, cart link) |
+| `pnpm typecheck` · `pnpm lint` | Type and lint checks |
+| `pnpm gate` | The Review Gate tool (`governance/`) |
 
-Integration tests against real services use `TEST_DATABASE_URL` (default `postgres://katalog:katalog@localhost:5432/katalog`)
-and `TEST_REDIS_URL` (default `redis://localhost:6379`).
+## What this is not yet
 
-## Layout (KATALOG.md §13.3)
+This is the product's interface on a small real backend, for exploring. Before it goes online:
+
+- **Sign-in is a walk-through.** `/sign-in`, `/sign-up` and `/verify-email` show the flow, and Log out
+  takes you back to sign-in, but no password is checked and no email is sent. Each new account gets its own
+  empty shop (`.data/web/accounts/`) so you can watch setup from the start. Anyone who can reach the server
+  can still use the seller dashboard.
+- **Data is files on this machine** (`.data/web/`), one file per shop. It will not work on a
+  serverless host. `lib/server/store.ts` is the only file that knows this.
+- **WhatsApp is the only hand-off.** The cart opens the seller's WhatsApp chat; other DMs are not wired.
+- **Stock is edited by hand.** Nothing in the app takes stock off when something sells.
+
+These are tracked in `governance/inbox/IDEA-WP-22-1-*.md`, `IDEA-WP-22-2-*.md` and `IDEA-WP-22-3-*.md`.
+
+## Where things are
 
 ```
-apps/web        Fastify: webhooks, Flow endpoint, /s/ redirects (wiring only)
-apps/worker     queue consumers (handlers/) + scheduler (sweepers)
-apps/sim        local WhatsApp simulator (WP-03)
-modules/*       platform, wa, identity, conversation, nlu, catalog, orders, payments, notify, media, admin
-                - each exposes ONLY index.ts, imported as @katalog/<module>
-flows/ templates/ copy/     WhatsApp Flow JSON, message templates (YAML), all user-facing strings
-db/migrations db/seed       forward-only SQL; dev seed
-test/           helpers, fixtures (meta, paystack), contract, db, integration, scenarios, load
-infra/ tools/   Dockerfile / PaaS blueprint; scripts (migrate, seed, dev, lockfile check, gate)
+app/                 pages and server actions (app/actions.ts is every write)
+  (auth)/            sign in, sign up, verify email (walk-through only)
+  (seller)/          dashboard, products, share, settings
+  s/[slug]/          the public shop, product and cart pages
+  media/[name]/      serves product photos
+components/          screens' building blocks; components/ui is shadcn
+lib/                 money (kobo), phones, the cart link, catalogue helpers
+lib/server/          the file store and request helpers
+whatsapp-bot/        the WhatsApp bot, set aside whole (own package.json and README)
+governance/          the Review Gate, backlog and decision amendments
+KATALOG.md           the original product spec (WhatsApp-native)
 ```
 
-## Notes
-
-- `.npmrc` uses `node-linker=hoisted`: on Windows the nested pnpm store pushed native binaries (esbuild) past the
-  260-character path limit in deep folders.
-- Money is integer kobo everywhere (`₦35,000` = `3500000`); phones are E.164 without the plus (`2348031234567`);
-  times are stored in UTC and shown in WAT.
+Rules that carry over from the spec: money is integer kobo, phones are E.164 without the plus, and
+only official WhatsApp links are used (wa.me click-to-chat).

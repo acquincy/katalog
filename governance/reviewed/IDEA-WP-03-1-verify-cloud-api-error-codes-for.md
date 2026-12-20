@@ -90,3 +90,17 @@ Filed as `verify-answer` but it carries no evidence, so it cannot be a VERIFY-AN
 
 - [x] Parked in `governance/reviewed/` with status `parked`; owner and blocked items named.
 - [x] Register rebuilt.
+
+---
+
+## Evidence added 2026-12-17 (whatsapp-platform-engineer, Meta test number)
+
+Source: https://developers.facebook.com/documentation/business-messaging/whatsapp/support/error-codes, read 2026-12-17.
+
+- **Meanings match our table:** 131047, 130429, 131056, 131026, 131048, 131052, 368, 131031, and 132000, 132001, 132005, 132007, 132012, 132015, 132016.
+- **131031** can also mean that request data failed a check against the account, for example a wrong two-step PIN. It was seen on the real number, but as a status webhook after an accepted send (IDEA-WP-03-11).
+- **Listed, but no row of their own here:** 131049 (marketing message held back; from March 2027 some cases become 131066) and 131050 (user stopped marketing; do not retry). Both fall to `drop_and_alert`.
+- **131000** (unknown error): Meta says to retry. Our classifier retries it only with HTTP 5xx or 429.
+- **Not answered:** the page gives no HTTP status for these codes. The Policy Enforcement page was not read.
+
+The verdict above is unchanged; this is for the spec-keeper to review.

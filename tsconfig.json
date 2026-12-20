@@ -1,39 +1,34 @@
 {
   "compilerOptions": {
-    "target": "ES2024",
-    "lib": ["ES2024"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "types": ["node"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
-    "exactOptionalPropertyTypes": false,
-    "useUnknownInCatchVariables": true,
-    "isolatedModules": true,
-    "verbatimModuleSyntax": false,
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true,
+    "strict": true,
     "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "paths": {
-      "@katalog/platform": ["./modules/platform/index.ts"],
-      "@katalog/wa": ["./modules/wa/index.ts"],
-      "@katalog/identity": ["./modules/identity/index.ts"],
-      "@katalog/conversation": ["./modules/conversation/index.ts"],
-      "@katalog/nlu": ["./modules/nlu/index.ts"],
-      "@katalog/catalog": ["./modules/catalog/index.ts"],
-      "@katalog/orders": ["./modules/orders/index.ts"],
-      "@katalog/payments": ["./modules/payments/index.ts"],
-      "@katalog/notify": ["./modules/notify/index.ts"],
-      "@katalog/media": ["./modules/media/index.ts"],
-      "@katalog/admin": ["./modules/admin/index.ts"],
-      "@katalog/copy": ["./copy/index.ts"],
-      "@katalog/test-helpers": ["./test/helpers/index.ts"]
+      "@/*": ["./*"]
     }
   },
-  "include": ["apps/**/*.ts", "modules/**/*.ts", "copy/**/*.ts", "db/**/*.ts", "test/**/*.ts", "tools/**/*.ts", "vitest.config.ts"],
-  "exclude": ["node_modules", "dist", "coverage", "test/fixtures/**"]
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "**/*.mts"
+  ],
+  "exclude": ["node_modules", "whatsapp-bot"]
 }
