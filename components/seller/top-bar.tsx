@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ExternalLink, LogOut, Settings } from "lucide-react";
 import { useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { endDemoSession } from "@/app/actions";
 import { Wordmark } from "@/components/catalogue";
 import {
@@ -38,15 +38,14 @@ export function SellerTopBar({ shop }: { shop?: ProfileShop }) {
     start(async () => {
       await endDemoSession();
       router.replace("/sign-in");
-      toast("You are logged out");
+      toast("Logged out");
     });
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 md:px-8">
-        {/* On wider screens the mark lives at the top of the side nav, which is also fixed. */}
-        <Link href="/" aria-label="Katalog home" className="md:hidden">
+    <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-5 md:px-8">
+        <Link href="/" aria-label="Katalog home">
           <Wordmark />
         </Link>
         <div className="flex-1" />
@@ -64,8 +63,8 @@ export function SellerTopBar({ shop }: { shop?: ProfileShop }) {
               <div className="flex items-center gap-3 px-3 pt-2 pb-2.5">
                 <Avatar shop={shop} className="size-11" />
                 <div className="min-w-0">
-                  <p className="truncate font-heading text-lg leading-tight font-bold">{shop.name}</p>
-                  <p className="truncate font-mono text-xs text-muted-foreground">{formatPhone(shop.phone)}</p>
+                  <p className="truncate text-lg leading-tight font-extrabold">{shop.name}</p>
+                  <p className="truncate text-xs font-semibold tracking-wide text-muted-foreground">{formatPhone(shop.phone)}</p>
                 </div>
               </div>
               <DropdownMenuSeparator />

@@ -8,10 +8,10 @@ import { CART_TARGET_ID, FLY_EVENT, LAND_EVENT, type FlyDetail } from "@/lib/fly
 import { cn } from "@/lib/utils";
 
 /**
- * The cart, stuck to the right edge of every shop page, halfway down. Products
- * fly into it (lib/fly-to-cart.ts); its number counts what has landed.
+ * The cart in the shop's header. Products fly into it (lib/fly-to-cart.ts);
+ * its number counts what has landed, then it gives a little wobble.
  */
-export function FloatingCart({ slug }: { slug: string }) {
+export function CartButton({ slug, className }: { slug: string; className?: string }) {
   const { count } = useCart(slug);
   // What is still in the air: already in the cart, not yet shown on the badge.
   const [inFlight, setInFlight] = useState(0);
@@ -38,20 +38,23 @@ export function FloatingCart({ slug }: { slug: string }) {
       id={CART_TARGET_ID}
       href={`/s/${slug}/cart`}
       aria-label={shown > 0 ? `Cart, ${shown} ${shown === 1 ? "item" : "items"}` : "Cart, empty"}
-      className="fixed top-1/2 right-0 z-50 -translate-y-1/2 rounded-l-2xl bg-primary py-3.5 pr-3 pl-3.5 text-primary-foreground shadow-xl ring-1 shadow-foreground/25 ring-primary-foreground/15 transition-[padding] outline-none hover:pr-4 focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={cn(
+        "relative grid size-11 shrink-0 place-items-center rounded-full bg-ink-sheen text-white outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95",
+        className,
+      )}
     >
       {/* key={bump} replays the wobble each time something lands */}
-      <span key={bump} className={cn("relative block", bump > 0 && "animate-cart-bump")}>
-        <ShoppingBag className="size-6" />
-        {shown > 0 && (
-          <span
-            key={shown}
-            className="absolute -top-3 -left-3 grid h-5.5 min-w-5.5 animate-badge-pop place-items-center rounded-full bg-tag px-1 font-heading text-xs font-bold text-tag-foreground tabular-nums ring-2 ring-primary"
-          >
-            {shown > 99 ? "99+" : shown}
-          </span>
-        )}
+      <span key={`bump-${bump}`} className={cn("block", bump > 0 && "animate-cart-bump")}>
+        <ShoppingBag className="size-5" strokeWidth={2.2} />
       </span>
+      {shown > 0 && (
+        <span
+          key={`count-${shown}`}
+          className="absolute -top-1 -right-1 grid h-5 min-w-5 animate-badge-pop place-items-center rounded-full bg-stamp px-1 text-[11px] font-bold text-white tabular-nums ring-2 ring-background"
+        >
+          {shown > 99 ? "99+" : shown}
+        </span>
+      )}
     </Link>
   );
 }

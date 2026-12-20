@@ -31,9 +31,9 @@ export function CodeInput({
           <span
             key={i}
             className={cn(
-              "grid h-14 place-items-center rounded-xl bg-card font-heading text-2xl font-bold tabular-nums ring-1 ring-foreground/15 transition-shadow",
-              focused && i === active && "ring-2 ring-primary",
-              value[i] && "ring-foreground/30",
+              "grid h-15 place-items-center rounded-2xl bg-secondary/70 text-2xl font-extrabold tabular-nums ring-1 ring-transparent transition-all",
+              focused && i === active && "bg-card ring-2 ring-primary shadow-[0_0_0_4px_rgb(91_52_217/0.12)]",
+              value[i] && "bg-card ring-primary/30",
               disabled && "opacity-50",
             )}
           >

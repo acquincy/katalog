@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 // Soft tints for products that have no photo yet.
 const TINTS = [
-  "bg-[oklch(0.9_0.05_272)] text-[oklch(0.36_0.12_272)]",
-  "bg-[oklch(0.92_0.07_88)] text-[oklch(0.42_0.1_70)]",
-  "bg-[oklch(0.91_0.05_31)] text-[oklch(0.48_0.16_31)]",
-  "bg-[oklch(0.91_0.05_158)] text-[oklch(0.38_0.09_158)]",
-  "bg-[oklch(0.91_0.045_345)] text-[oklch(0.4_0.13_345)]",
-  "bg-[oklch(0.91_0.04_205)] text-[oklch(0.4_0.08_205)]",
+  "from-[oklch(0.94_0.04_293)] to-[oklch(0.9_0.07_293)] text-[oklch(0.45_0.18_287)]",
+  "from-[oklch(0.95_0.035_350)] to-[oklch(0.91_0.06_350)] text-[oklch(0.5_0.16_355)]",
+  "from-[oklch(0.95_0.04_250)] to-[oklch(0.91_0.06_255)] text-[oklch(0.45_0.14_258)]",
+  "from-[oklch(0.95_0.04_60)] to-[oklch(0.91_0.07_55)] text-[oklch(0.5_0.13_50)]",
+  "from-[oklch(0.95_0.035_170)] to-[oklch(0.91_0.06_170)] text-[oklch(0.45_0.1_170)]",
+  "from-[oklch(0.95_0.035_315)] to-[oklch(0.91_0.06_315)] text-[oklch(0.47_0.16_315)]",
 ];
 
 function tintFor(name: string): string {
@@ -17,7 +17,7 @@ function tintFor(name: string): string {
   return TINTS[hash % TINTS.length];
 }
 
-/** A product photo, or a calm coloured tile with initials when there is none yet. */
+/** A product photo, or a soft gradient tile with initials when there is none yet. */
 export function ProductImage({
   image,
   name,
@@ -48,8 +48,8 @@ export function ProductImage({
     <div
       aria-hidden
       className={cn(
-        "hatch grid place-items-center font-heading font-bold italic select-none",
-        sizes === "thumb" ? "text-base" : sizes === "full" ? "text-6xl" : "text-3xl",
+        "grid place-items-center bg-linear-to-br font-extrabold tracking-tight select-none",
+        sizes === "thumb" ? "text-base" : sizes === "full" ? "text-7xl" : "text-3xl",
         tintFor(name),
         className,
       )}

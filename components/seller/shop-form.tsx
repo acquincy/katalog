@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { updateShop } from "@/app/actions";
 import { CatalogueCover } from "@/components/catalogue";
 import { LogoPicker } from "@/components/seller/logo-picker";
@@ -15,7 +15,7 @@ import type { Shop } from "@/lib/types";
 import { usePickedPhoto } from "@/lib/use-picked-photo";
 
 /** Shop settings: the cover customers see, edited in place. */
-export function ShopForm({ shop, host }: { shop: Shop; host: string }) {
+export function ShopForm({ shop }: { shop: Shop }) {
   const [pending, start] = useTransition();
   const [name, setName] = useState(shop.name);
   const [phone, setPhone] = useState(
@@ -63,9 +63,7 @@ export function ShopForm({ shop, host }: { shop: Shop; host: string }) {
             />
           }
         >
-          <p className="font-mono text-xs break-all opacity-80">
-            {host}/s/{link || "your-shop"}
-          </p>
+          <p className="text-xs font-semibold break-all opacity-80">@{link || "your-shop"}</p>
         </CatalogueCover>
       </div>
 
@@ -120,24 +118,26 @@ export function ShopForm({ shop, host }: { shop: Shop; host: string }) {
             required
             autoComplete="tel"
           />
-          <p className="text-xs text-muted-foreground">Customers tap one button to chat with you here.</p>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="shop-slug">Your link</Label>
+          <Label htmlFor="shop-slug">Username</Label>
+          <div className="relative">
+          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-semibold text-muted-foreground">@</span>
           <Input
             id="shop-slug"
             value={slug}
             onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-            maxLength={40}
+            maxLength={30}
             required
             autoCapitalize="none"
             autoCorrect="off"
-            className="font-mono"
+            className="ps-8! font-semibold"
           />
+          </div>
           {link !== shop.slug && (
             <p className="text-xs font-medium text-stamp">
-              Links you already shared will stop working if you change this.
+              Links you already shared stop working if you change this.
             </p>
           )}
         </div>

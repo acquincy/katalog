@@ -7,10 +7,12 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground shadow-[0_4px_11px_-5px_oklch(0.49_0.215_287/.25)] hover:bg-primary/92",
         whatsapp: "bg-whatsapp text-white hover:bg-whatsapp/90",
+        ink: "bg-ink-sheen text-ink-foreground hover:brightness-125",
+        silver: "bg-metal text-silver-foreground hover:brightness-[0.98]",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "bg-metal hover:brightness-[0.98] hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -32,9 +34,9 @@ const buttonVariants = cva(
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
         touch:
-          "h-12 gap-2 rounded-xl px-5 text-base [&_svg:not([class*='size-'])]:size-5",
+          "h-12 gap-2 rounded-xl px-5 text-base font-semibold [&_svg:not([class*='size-'])]:size-5",
         "touch-sm":
-          "h-10 gap-1.5 rounded-xl px-3.5 text-sm [&_svg:not([class*='size-'])]:size-4",
+          "h-10 gap-1.5 rounded-xl px-3.5 text-sm font-semibold [&_svg:not([class*='size-'])]:size-4",
         "icon-touch": "size-11 rounded-xl [&_svg:not([class*='size-'])]:size-5",
       },
     },

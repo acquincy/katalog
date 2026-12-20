@@ -1,8 +1,8 @@
 "use client";
 
-import { Copy, Download, Link2, MessageCircle, Send, Share2 } from "lucide-react";
+import { Check, Copy, Download, Link2, MessageCircle, Send, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { markShared } from "@/app/actions";
 import { copyText } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { WhatsAppIcon } from "@/components/store/whatsapp-icon";
 import { Textarea } from "@/components/ui/textarea";
 import { mediaPath, type ShareTarget } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -110,7 +111,9 @@ function Tile({
  * product) and laid out flat on the Share page.
  */
 export function SharePanel({ target, className }: { target: ShareTarget; className?: string }) {
-  const [caption, setCaption] = useState(target.caption);
+  // The seller edits the words only; the link rides along at the end, unseen.
+  const [words, setWords] = useState(() => target.caption.replace(target.url, "").trimEnd());
+  const caption = `${words} ${target.url}`;
   const canNativeShare = useCanNativeShare();
   const [busy, setBusy] = useState(false);
 
@@ -130,7 +133,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
       reportShared();
     } catch (err) {
       if ((err as DOMException).name !== "AbortError") {
-        toast.error("Sharing did not open. Use the buttons below instead.");
+        toast.error("Use the buttons below");
       }
     } finally {
       setBusy(false);
@@ -143,10 +146,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
     const file = await photoFile(target);
     if (file) downloadFile(file);
     toast.success(copied ? "Caption copied" : "Ready for Instagram", {
-      description: file
-        ? "The photo is saved to your phone. Open Instagram, pick it and paste the caption."
-        : "Open Instagram, add your photo and paste the caption.",
-      duration: 7000,
+      description: file ? "Photo saved. Paste in Instagram" : "Paste in Instagram",
     });
   }
 
@@ -154,15 +154,18 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
     <div className={cn("flex flex-col gap-4", className)}>
       <div>
         <label htmlFor="share-caption" className="mb-1.5 block text-xs font-medium text-muted-foreground">
-          Caption (edit it if you like)
+          Caption
         </label>
         <Textarea
           id="share-caption"
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
+          value={words}
+          onChange={(e) => setWords(e.target.value)}
           rows={4}
           className="min-h-28 text-sm"
         />
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+          <Link2 className="size-3.5 text-primary" /> Link to <span className="font-bold text-foreground">{target.handle}</span> added
+        </p>
       </div>
 
       {canNativeShare && (
@@ -222,7 +225,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
             onClick={async () => {
               const file = await photoFile(target);
               if (file) downloadFile(file);
-              else toast.error("Could not save the photo.");
+              else toast.error("Couldn’t save photo");
             }}
           >
             <Download /> Save photo
@@ -241,7 +244,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
       </div>
 
       <p className="text-center text-xs text-muted-foreground">
-        For WhatsApp Status, tap WhatsApp and choose <strong>My status</strong> at the top.
+        Status: tap WhatsApp, then <strong>My status</strong>.
       </p>
     </div>
   );
@@ -265,7 +268,7 @@ export function ShareDrawer({
           <div className="overflow-y-auto pb-safe">
             <DrawerHeader>
               <DrawerTitle>{heading ?? `Share ${target.title}`}</DrawerTitle>
-              <DrawerDescription className="truncate">{target.url.replace(/^https?:\/\//, "")}</DrawerDescription>
+              <DrawerDescription className="truncate font-semibold">{target.handle}</DrawerDescription>
             </DrawerHeader>
             {/* key: a fresh caption box for each thing being shared */}
             <SharePanel key={target.url} target={target} className="p-4" />
@@ -294,5 +297,118 @@ export function ShareButton({
       </Button>
       <ShareDrawer target={target} open={open} onOpenChange={setOpen} />
     </>
+  );
+}
+
+/**
+ * The Share tab's buttons under the QR code: WhatsApp first and biggest, then
+ * the other apps, then copy, save QR and the phone's own share menu.
+ */
+export function ShareButtons({ target, qr, qrName }: { target: ShareTarget; qr: string; qrName: string }) {
+  const canNativeShare = useCanNativeShare();
+  const [copied, setCopied] = useState(false);
+  const enc = encodeURIComponent;
+  const caption = target.caption;
+
+  const open = (href: string) => {
+    reportShared();
+    window.open(href, "_blank", "noopener,noreferrer");
+  };
+
+  const apps = [
+    {
+      label: "Instagram",
+      className: "bg-linear-to-tr from-amber-400 via-pink-500 to-purple-600",
+      icon: <InstagramGlyph />,
+      onClick: async () => {
+        reportShared();
+        const ok = await copyText(caption);
+        toast.success(ok ? "Caption copied" : "Open Instagram", { description: "Paste in your bio" });
+      },
+    },
+    {
+      label: "Facebook",
+      className: "bg-[#1877f2]",
+      icon: <FacebookGlyph />,
+      onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
+    },
+    { label: "X", className: "bg-black", icon: <XGlyph />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
+    {
+      label: "Telegram",
+      className: "bg-[#2aabee]",
+      icon: <Send />,
+      onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
+    },
+  ];
+
+  return (
+    <div className="flex w-full flex-col gap-5">
+      <button
+        type="button"
+        onClick={() => open(`https://wa.me/?text=${enc(caption)}`)}
+        className="flex h-15 items-center justify-center gap-3 rounded-2xl bg-[#25d366] text-lg font-extrabold text-white shadow-[0_8px_21px_-10px_rgb(0_150_70/.32)] transition-transform active:scale-[0.98]"
+      >
+        <WhatsAppIcon className="size-7" />
+        Share on WhatsApp
+      </button>
+
+      <div className="grid grid-cols-4 gap-2">
+        {apps.map((app) => (
+          <button
+            key={app.label}
+            type="button"
+            onClick={app.onClick}
+            className="flex flex-col items-center gap-2 text-xs font-semibold text-foreground/80 transition-transform active:scale-95"
+          >
+            <span className={cn("grid size-15 place-items-center rounded-xl text-white shadow-sm [&_svg]:size-7", app.className)}>
+              {app.icon}
+            </span>
+            {app.label}
+          </button>
+        ))}
+      </div>
+
+      <div className={cn("grid gap-2", canNativeShare ? "grid-cols-3" : "grid-cols-2")}>
+        <button
+          type="button"
+          onClick={async () => {
+            if (!(await copyText(target.url))) return void toast.error("Couldn’t copy");
+            reportShared();
+            setCopied(true);
+            toast.success("Link copied");
+            window.setTimeout(() => setCopied(false), 1800);
+          }}
+          className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
+        >
+          {copied ? <Check className="size-5" /> : <Link2 className="size-5" />}
+          {copied ? "Copied" : "Copy link"}
+        </button>
+        <a
+          href={qr}
+          download={qrName}
+          className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
+        >
+          <Download className="size-5" />
+          Save QR
+        </a>
+        {canNativeShare && (
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.share({ title: target.title, text: caption });
+                reportShared();
+              } catch {
+                /* closed */
+              }
+            }}
+            className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
+          >
+            <Share2 className="size-5" />
+            More
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

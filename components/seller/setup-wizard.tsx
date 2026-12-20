@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { createShop } from "@/app/actions";
 import { CatalogueCover, Wordmark } from "@/components/catalogue";
 import { LogoPicker } from "@/components/seller/logo-picker";
@@ -26,7 +26,7 @@ const STEPS = [
  * Three small questions, one per screen, and the seller watches their shop's
  * cover take shape above the keyboard while they answer.
  */
-export function SetupWizard({ host, takenSlugs = [] }: { host: string; takenSlugs?: string[] }) {
+export function SetupWizard({ takenSlugs = [] }: { takenSlugs?: string[] }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [step, setStep] = useState(0);
@@ -44,11 +44,11 @@ export function SetupWizard({ host, takenSlugs = [] }: { host: string; takenSlug
   function next(e: React.FormEvent) {
     e.preventDefault();
     if (step === 0 && (name.trim().length < 2 || !slug)) {
-      toast.error("Type your shop name.");
+      toast.error("Add your shop name");
       return;
     }
     if (step === 1 && !e164) {
-      toast.error("Enter a number like 0803 000 0001.");
+      toast.error("Check the WhatsApp number");
       return;
     }
     if (!last) {
@@ -74,7 +74,7 @@ export function SetupWizard({ host, takenSlugs = [] }: { host: string; takenSlug
     <div className="flex flex-1 flex-col">
       <header className="flex items-center justify-between">
         <Wordmark />
-        <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
           {step + 1} of {STEPS.length}
         </span>
       </header>
@@ -107,9 +107,7 @@ export function SetupWizard({ host, takenSlugs = [] }: { host: string; takenSlug
           )
         }
       >
-        <p className="font-mono text-xs break-all opacity-80">
-          {host}/s/{slug || "your-shop"}
-        </p>
+        <p className="text-xs font-semibold break-all opacity-80">@{slug || "your-shop"}</p>
       </CatalogueCover>
 
       <form onSubmit={next} className="mt-7 flex flex-col">
@@ -149,7 +147,7 @@ export function SetupWizard({ host, takenSlugs = [] }: { host: string; takenSlug
           {step === 2 && (
             <div className="flex flex-col gap-5">
               <LogoPicker shop={{ name: name.trim() }} preview={logoPreview} onChange={(file) => setLogo(file)} />
-              <label className="flex items-center gap-3 rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+              <label className="flex items-center gap-3 rounded-3xl bg-card p-5 shadow-soft ring-1 ring-foreground/5">
                 <span className="flex-1">
                   <span className="block font-semibold">Add sample products</span>
                   <span className="block text-sm text-muted-foreground">Delete them any time.</span>

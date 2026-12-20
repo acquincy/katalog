@@ -41,7 +41,7 @@ export function LogoPicker({
           src={preview}
           className="size-24 text-3xl ring-4 ring-background"
         />
-        <span className="absolute right-0 bottom-0 grid size-9 place-items-center rounded-full bg-tag text-tag-foreground shadow-md ring-2 ring-background">
+        <span className="absolute right-0 bottom-0 grid size-9 place-items-center rounded-lg bg-tag text-tag-foreground shadow-sm ring-2 ring-background">
           <Camera className="size-4.5" />
         </span>
       </label>

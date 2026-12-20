@@ -15,6 +15,16 @@ export type Shop = {
   tagline: string;
   /** profile photo customers see on the shop: a file under the uploads folder */
   logo?: string | null;
+  /**
+   * The seller's product sections, in the order the shop shows them. A product
+   * joins one through its `category`. GATE: IDEA-WP-22-4
+   */
+  sections?: string[];
+  /**
+   * Usernames this shop had before, newest first. Old links keep working and
+   * forward to the current username; no other shop can take them. GATE: IDEA-WP-22-4
+   */
+  former_slugs?: string[];
   /** set the first time the seller shares anything */
   shared_at?: string | null;
   next_product_no: number;
@@ -40,6 +50,13 @@ export type Product = {
   name: string;
   description: string;
   price_kobo: number;
+  /**
+   * The former price, shown struck through with the % off when it is higher
+   * than price_kobo. null or missing = no sale. GATE: IDEA-WP-22-4
+   */
+  compare_at_kobo?: number | null;
+  /** Free-text group the shop page filters by ("Dresses", "Bags"). "" or missing = none. GATE: IDEA-WP-22-4 */
+  category?: string;
   /** null = not counted. Ignored when the product has variants. */
   stock: number | null;
   is_active: boolean;

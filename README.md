@@ -3,10 +3,15 @@
 A mobile-first seller app for Nigerian sellers: add products, set prices, and share one link everywhere you sell.
 
 - **Seller dashboard** (`/`) - shop link, what is live, quick share.
-- **Products** (`/products`) - add with a photo, name and price; change a price or hide a product in one tap.
+- **Products** (`/products`) - add with the camera or gallery (up to 6 photos, pick the cover), a price and an
+  optional old price that shows as a sale, a category, and sizes or colours from one-tap presets, with a live
+  preview of how customers see it. Change a price or hide a product in one tap.
 - **Share** (`/share`) - shop link, QR code, and one-tap posting to WhatsApp, Instagram, Facebook, X and Telegram.
-- **Shop link** (`/s/<shop>`) - what customers open: browse, add to cart, then one button sends the list
-  to the seller on WhatsApp with a link to the cart.
+- **Shop link** (`/s/<shop>`) - what customers open: search, sort and filter by category, quick-add from the
+  grid, then one button sends the list to the seller on WhatsApp with a link to the cart.
+- **Installable** - the seller app and every shop can be added to a phone's home screen. A shop installs as
+  its own app (its name and profile photo as the icon, `/s/<shop>/manifest.webmanifest`); a service worker
+  (`public/sw.js`, production builds only) keeps visited pages and photos available with a weak signal.
 
 Katalog is a catalogue and a way to share it. It takes no orders, no payments and no customer details:
 the sale happens in the seller's chat.
@@ -49,6 +54,9 @@ This is the product's interface on a small real backend, for exploring. Before i
 - **Stock is edited by hand.** Nothing in the app takes stock off when something sells.
 
 These are tracked in `governance/inbox/IDEA-WP-22-1-*.md`, `IDEA-WP-22-2-*.md` and `IDEA-WP-22-3-*.md`.
+The purple redesign, PWA, categories and old price are `IDEA-WP-22-4-*.md`.
+
+To try the service worker, run `pnpm build` then `pnpm start` (it is not registered under `pnpm dev`).
 
 ## Where things are
 

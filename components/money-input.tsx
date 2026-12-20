@@ -21,7 +21,7 @@ export function MoneyInput({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-heading font-bold text-muted-foreground",
+          "pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-bold text-muted-foreground",
           big ? "text-2xl" : "text-base",
         )}
       >
@@ -35,7 +35,7 @@ export function MoneyInput({
         autoComplete="off"
         placeholder={props.placeholder ?? "0"}
         className={cn(
-          "pl-9 font-heading font-bold tabular-nums",
+          "pl-9 font-bold tabular-nums",
           big ? "h-16 pl-11 text-3xl" : "text-lg",
           className,
         )}

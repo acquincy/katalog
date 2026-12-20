@@ -2,7 +2,7 @@
 
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 
 export async function copyText(value: string): Promise<boolean> {
@@ -44,7 +44,7 @@ export function CopyButton({
           toast.success(copied);
           window.setTimeout(() => setDone(false), 1800);
         } else {
-          toast.error("Could not copy. Press and hold the link to copy it.");
+          toast.error("Couldn’t copy");
         }
       }}
     >
