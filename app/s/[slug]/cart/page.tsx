@@ -43,7 +43,7 @@ async function Cart({ params, searchParams }: { params: Params; searchParams: Se
   if (shared !== null) {
     return (
       <ShopTheme shop={shop}>
-        <StoreBar shop={shop} title="Cart" />
+        <StoreBar shop={shop} title="Cart" cart={false} />
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-10">
           <SharedCart shop={shop} rows={resolveCart(decodeCart(shared, products), products)} />
           <PoweredBy />
@@ -55,8 +55,8 @@ async function Cart({ params, searchParams }: { params: Params; searchParams: Se
   const origin = await getOrigin();
   return (
     <ShopTheme shop={shop}>
-      <StoreBar shop={shop} title="Cart" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-36 sm:px-5 lg:pb-12">
+      <StoreBar shop={shop} title="Cart" cart={false} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-36 sm:px-5 md:px-8 lg:pb-12">
         <CartView shop={shop} products={products} origin={origin} />
       </main>
     </ShopTheme>
@@ -68,9 +68,9 @@ function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
   if (rows.length === 0) {
     return (
       <div className="py-16 text-center">
-        <h1 className="text-2xl font-extrabold">Nothing to show</h1>
-        <p className="mt-2 text-muted-foreground">The items in this link are no longer in the shop.</p>
-        <Link href={shopPath(shop)} className={cn(buttonVariants({ size: "touch" }), "mt-6 rounded-lg")}>
+        <h1 className="text-xl leading-tight font-extrabold tracking-[-0.03em]">Nothing to show</h1>
+        <p className="mt-2 text-sm text-muted-foreground">The items in this link are no longer in the shop.</p>
+        <Link href={shopPath(shop)} className={cn(buttonVariants({ size: "touch" }), "mt-6")}>
           Open {shop.name}
         </Link>
       </div>
@@ -79,18 +79,18 @@ function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
   const count = rows.reduce((sum, r) => sum + r.line.qty, 0);
   return (
     <>
-      <p className="text-xs font-bold tracking-wider text-primary uppercase">
+      <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">
         {count} {count === 1 ? "item" : "items"} picked
       </p>
-      <h1 className="mt-1 text-[1.7rem] leading-tight font-extrabold tracking-tight">Cart from {shop.name}</h1>
-      <section className="mt-4 rounded-3xl bg-card shadow-soft ring-1 ring-foreground/5">
+      <h1 className="mt-1 text-xl leading-tight font-extrabold tracking-[-0.03em]">Cart from {shop.name}</h1>
+      <section className="sticker mt-4 mr-[3px] rounded-xl bg-card">
         <ul className="flex flex-col gap-3 p-4">
           {rows.map(({ line, product, variant, unit }) => (
             <li key={`${line.product_id}:${line.variant_id}`}>
               <Link href={productPath(shop, product)} className="flex items-center gap-3">
-                <ProductImage image={product.images[0]} name={product.name} sizes="thumb" className="size-16 rounded-2xl" />
+                <ProductImage image={product.images[0]} name={product.name} sizes="thumb" className="aspect-3/4 w-14 rounded-lg" />
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 leading-snug font-medium">{product.name}</p>
+                  <p className="line-clamp-2 text-[15px] leading-snug font-bold">{product.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {variant ? `${variant.name} · ` : ""}
                     {line.qty} × {formatNaira(unit)}
@@ -104,11 +104,11 @@ function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
         <TearLine />
         <div className="flex items-baseline justify-between p-4">
           <span className="text-sm font-semibold">Total</span>
-          <span className="text-3xl font-extrabold tracking-tight tabular-nums">{formatNaira(cartTotal(rows))}</span>
+          <span className="font-heading text-2xl font-bold tracking-[-0.03em] tabular-nums">{formatNaira(cartTotal(rows))}</span>
         </div>
       </section>
       <p className="mt-3 text-sm text-muted-foreground">Prices are today&apos;s prices in the shop.</p>
-      <Link href={shopPath(shop)} className={cn(buttonVariants({ variant: "outline", size: "touch" }), "mt-4 w-full rounded-lg")}>
+      <Link href={shopPath(shop)} className={cn(buttonVariants({ variant: "outline", size: "touch" }), "mt-5 w-[calc(100%-3px)]")}>
         Open {shop.name}
       </Link>
     </>

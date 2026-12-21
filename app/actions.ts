@@ -4,7 +4,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { freeSlug, shopCodeFrom, slugify, usernameProblem } from "@/lib/catalog";
+import { countWords, freeSlug, MAX_DESCRIPTION_WORDS, shopCodeFrom, slugify, totalStock, usernameProblem } from "@/lib/catalog";
+import { cleanOptions, findCategory, MAX_OPTIONS, orderOptions } from "@/lib/categories";
 import { parseNairaToKobo } from "@/lib/money";
 import { normalisePhone } from "@/lib/phone";
 import { sampleProducts } from "@/lib/server/sample";
@@ -118,6 +119,7 @@ export async function createShop(form: FormData): Promise<ActionResult<object>> 
     if (!base) throw new UserError("Use letters in the name");
     const workspace = await workspaceForWrite();
     const slug = freeSlug(base, await slugsInUse(workspace));
+    const location = text(form, "location").slice(0, 60);
     const withSamples = form.get("samples") === "on";
     const logo = await savedLogo(form);
 
@@ -131,6 +133,7 @@ export async function createShop(form: FormData): Promise<ActionResult<object>> 
         code: shopCodeFrom(name),
         phone,
         tagline: "",
+        location,
         logo,
         shared_at: null,
         next_product_no: 1,
@@ -138,7 +141,6 @@ export async function createShop(form: FormData): Promise<ActionResult<object>> 
       };
       if (withSamples) {
         db.products = sampleProducts(db.shop, now);
-        db.shop.sections = ["Dresses", "Sets", "Shoes", "Accessories"];
         db.shop.next_product_no = db.products.length + 1;
       }
     });
@@ -157,6 +159,7 @@ export async function updateShop(form: FormData): Promise<ActionResult<object>> 
     const problem = usernameProblem(slug);
     if (problem) throw new UserError(problem);
     const tagline = text(form, "tagline").slice(0, 120);
+    const location = text(form, "location").slice(0, 60);
     const logo = await savedLogo(form);
     const removeLogo = form.get("remove_logo") === "on";
     if (await slugTaken(slug, await workspaceForWrite())) {
@@ -166,7 +169,7 @@ export async function updateShop(form: FormData): Promise<ActionResult<object>> 
     await mutate((db) => {
       if (!db.shop) throw new UserError("Set up your shop first");
       renameShop(db.shop, slug);
-      Object.assign(db.shop, { name, phone, tagline });
+      Object.assign(db.shop, { name, phone, tagline, location });
       if (logo) db.shop.logo = logo;
       else if (removeLogo) db.shop.logo = null;
     });
@@ -236,7 +239,7 @@ const IMAGE_TYPES: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
 };
-const MAX_IMAGES = 6;
+const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 async function saveImage(file: File): Promise<string> {
@@ -249,49 +252,6 @@ async function saveImage(file: File): Promise<string> {
   return name;
 }
 
-function parseStock(raw: string, label: string): number | null {
-  if (raw === "") return null;
-  if (!/^\d{1,6}$/.test(raw)) throw new UserError(`${label}: whole numbers`);
-  return Number.parseInt(raw, 10);
-}
-
-type VariantInput = { id?: string; name?: string; price?: string; stock?: string };
-
-function parseVariants(raw: string, existing: Variant[]): Variant[] {
-  if (!raw) return [];
-  let rows: VariantInput[];
-  try {
-    rows = JSON.parse(raw) as VariantInput[];
-  } catch {
-    throw new UserError("Try again");
-  }
-  if (!Array.isArray(rows)) return [];
-  const named = rows.filter((r) => (r.name ?? "").trim() !== "");
-  if (named.length > 20) throw new UserError("20 options max");
-
-  let nextNo = existing.reduce((max, v) => Math.max(max, Number(v.code.slice(1)) || 0), 0) + 1;
-  return named.map((row) => {
-    const name = (row.name ?? "").trim().slice(0, 30);
-    const priceText = (row.price ?? "").trim();
-    let price_kobo: number | null = null;
-    if (priceText !== "") {
-      price_kobo = parseNairaToKobo(priceText);
-      if (price_kobo === null || price_kobo <= 0) {
-        throw new UserError(`Check ${name}’s price`);
-      }
-    }
-    const stock = parseStock((row.stock ?? "").trim(), `Stock for "${name}"`);
-    const old = existing.find((v) => v.id === row.id);
-    return {
-      id: old?.id ?? uuidv7(),
-      code: old?.code ?? `V${nextNo++}`,
-      name,
-      price_kobo,
-      stock,
-    };
-  });
-}
-
 export async function saveProduct(
   form: FormData,
 ): Promise<ActionResult<{ id: string; created: boolean }>> {
@@ -302,20 +262,18 @@ export async function saveProduct(
     if (name.length > 80) throw new UserError("Name: 80 characters max");
     const price_kobo = parseNairaToKobo(text(form, "price"));
     if (price_kobo === null || price_kobo <= 0) throw new UserError("Add a price");
-    // GATE: IDEA-WP-22-4 - optional "was" price and category
-    const wasText = text(form, "compare_at");
-    let compare_at_kobo: number | null = null;
-    if (wasText !== "") {
-      compare_at_kobo = parseNairaToKobo(wasText);
-      if (compare_at_kobo === null) throw new UserError("Check the old price");
-      if (compare_at_kobo <= price_kobo) {
-        throw new UserError("Old price must be higher");
-      }
+    const description = text(form, "description");
+    if (countWords(description) > MAX_DESCRIPTION_WORDS) {
+      throw new UserError(`Description: ${MAX_DESCRIPTION_WORDS} words max`);
     }
-    const category = text(form, "category").replace(/\s+/g, " ").slice(0, 30);
-    const stock = parseStock(text(form, "stock"), "Stock");
-    const description = text(form, "description").slice(0, 600);
-    const is_active = form.get("is_active") === "on";
+    // GATE: IDEA-WP-22-5 - the form also sends the category, the sizes the product
+    // comes in (stored as its variants) and, for a saved product, a Sold out switch
+    const typedCategory = text(form, "category");
+    if (typedCategory.length > 40) throw new UserError("Category: 40 characters max");
+    const category = findCategory(typedCategory)?.name ?? typedCategory;
+    const options = orderOptions(category, cleanOptions(parseList(text(form, "options"))));
+    if (options.length > MAX_OPTIONS) throw new UserError(`${MAX_OPTIONS} sizes max`);
+    const soldOut = form.get("sold_out") === "on";
     const keep = form.getAll("keep").filter((v): v is string => typeof v === "string");
     const files = form
       .getAll("photos")
@@ -330,25 +288,27 @@ export async function saveProduct(
       if (!db.shop) throw new UserError("Set up your shop first");
       const now = new Date().toISOString();
       const existing = id ? db.products.find((p) => p.id === id) : undefined;
-      if (id && !existing) throw new UserError("Product not found");
-      const variants = parseVariants(text(form, "variants"), existing?.variants ?? []);
+      if (id && !existing) throw new UserError("Not found");
 
       const kept = (existing?.images ?? []).filter((img) => keep.includes(img));
       const images = orderPhotos(text(form, "order"), kept, uploaded);
 
       if (existing) {
-        Object.assign(existing, {
-          name,
-          price_kobo,
-          compare_at_kobo,
-          category,
-          stock,
-          description,
-          is_active,
-          images,
-          variants,
-          updated_at: now,
-        });
+        // old price and hidden/shown are left as they are
+        const variants = variantsFor(options, existing.variants);
+        Object.assign(existing, { name, price_kobo, description, images, category, variants, updated_at: now });
+        // The switch is the truth about "sold out". On: nothing is left, in any size.
+        // Off: a product that would still read as sold out is back to "not counted";
+        // stock a seller counted before (some left) is not touched.
+        if (soldOut) {
+          existing.stock = 0;
+          for (const v of existing.variants) v.stock = 0;
+        } else if (totalStock(existing) === 0) {
+          existing.stock = null;
+          for (const v of existing.variants) v.stock = null;
+        }
+        // a new price at or above the old one ends the sale
+        if (existing.compare_at_kobo != null && existing.compare_at_kobo <= price_kobo) existing.compare_at_kobo = null;
         return { id: existing.id, created: false };
       }
 
@@ -359,12 +319,12 @@ export async function saveProduct(
         name,
         description,
         price_kobo,
-        compare_at_kobo,
+        compare_at_kobo: null,
         category,
-        stock,
-        is_active,
+        stock: null,
+        is_active: true,
         images,
-        variants,
+        variants: variantsFor(options, []),
         created_at: now,
         updated_at: now,
       };
@@ -372,6 +332,33 @@ export async function saveProduct(
       db.products.push(product);
       return { id: product.id, created: true };
     });
+  });
+}
+
+/** A JSON list from a form field; anything else reads as an empty list. */
+function parseList(raw: string): unknown[] {
+  try {
+    const value: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * The product's variants for the sizes picked on the form, in that order.
+ * A size the product already had keeps its variant as it is (id, code, own price,
+ * stock), so links and carts that point at it still work. A new size gets the
+ * next free code (V1, V2 ...; a code is never used twice on one product), no
+ * price of its own and uncounted stock. GATE: IDEA-WP-22-5
+ */
+function variantsFor(options: string[], current: Variant[]): Variant[] {
+  let next = current.reduce((max, v) => Math.max(max, Number.parseInt(v.code.replace(/^V/i, ""), 10) || 0), 0);
+  return options.map((name) => {
+    const kept = current.find((v) => v.name.trim().toLowerCase() === name.toLowerCase());
+    if (kept) return kept;
+    next += 1;
+    return { id: uuidv7(), code: `V${next}`, name, price_kobo: null, stock: null };
   });
 }
 
@@ -409,7 +396,7 @@ export async function setProductPrice(id: string, price: string): Promise<Action
     if (price_kobo === null || price_kobo <= 0) throw new UserError("Add a price");
     await mutate((db) => {
       const product = db.products.find((p) => p.id === id);
-      if (!product) throw new UserError("Product not found");
+      if (!product) throw new UserError("Not found");
       product.price_kobo = price_kobo;
       // a new price at or above the old one ends the sale
       if (product.compare_at_kobo != null && product.compare_at_kobo <= price_kobo) product.compare_at_kobo = null;
@@ -423,7 +410,7 @@ export async function setProductActive(id: string, active: boolean): Promise<Act
   return guard(async () => {
     await mutate((db) => {
       const product = db.products.find((p) => p.id === id);
-      if (!product) throw new UserError("Product not found");
+      if (!product) throw new UserError("Not found");
       product.is_active = active;
       product.updated_at = new Date().toISOString();
     });

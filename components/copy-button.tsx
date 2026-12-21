@@ -41,7 +41,7 @@ export function CopyButton({
       onClick={async () => {
         if (await copyText(value)) {
           setDone(true);
-          toast.success(copied);
+          toast.copied(copied);
           window.setTimeout(() => setDone(false), 1800);
         } else {
           toast.error("Couldn’t copy");

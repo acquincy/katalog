@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export const viewport: Viewport = { themeColor: "#fbfaff" };
+export const viewport: Viewport = { themeColor: "#f3f0ff" };
 
 export default function ShopLayout({ children }: { children: React.ReactNode }) {
   return children;

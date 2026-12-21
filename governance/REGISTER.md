@@ -18,7 +18,7 @@ One row per idea file in `governance/inbox/` or `governance/reviewed/`.
 ## Ledger
 
 <!-- gate:register:begin -->
-_55 idea(s): 40 reviewed, 6 parked, 9 submitted. Generated 2026-12-20T03:22:36Z by `node tools/gate.mjs register`._
+_57 idea(s): 40 reviewed, 6 parked, 11 submitted. Generated 2026-12-21T13:33:39Z by `node tools/gate.mjs register`._
 
 | ID | Title | Origin | WP | Type | Spec refs | Status | Verdict | Outcome | Date |
 |---|---|---|---|---|---|---|---|---|---|
@@ -76,5 +76,7 @@ _55 idea(s): 40 reviewed, 6 parked, 9 submitted. Generated 2026-12-20T03:22:36Z 
 | [IDEA-WP-22-1](inbox/IDEA-WP-22-1-web-seller-dashboard-and-shop-link.md) | Web seller dashboard and shop link become the main product | founder | WP-22 | scope | §0.2 D-04 D-07 D-09 D-10 D-11 D-12 D-17, §13.6 | submitted |  |  | 2026-12-19 |
 | [IDEA-WP-22-2](inbox/IDEA-WP-22-2-web-app-is-catalogue-only-no.md) | Web app is catalogue only: no orders, cart hands off to seller DM | founder | WP-22 | scope | §0.2, §7.3, §9 | submitted |  |  | 2026-12-19 |
 | [IDEA-WP-22-3](inbox/IDEA-WP-22-3-web-app-sign-in-by-email.md) | Web app sign-in by email and password with email verification | founder | WP-22 | scope | §0.2 PR-3, D-08, D-12, D-19 | submitted |  |  | 2026-12-20 |
+| [IDEA-WP-22-4](inbox/IDEA-WP-22-4-web-app-redesign-purple-identity-pwa.md) | Web app redesign: purple identity, PWA, product categories and was-price | lead-engineer | WP-22 | improvement | IDEA-WP-22-1 | submitted |  |  | 2026-12-20 |
+| [IDEA-WP-22-5](inbox/IDEA-WP-22-5-web-app-sticker-design-product-categories.md) | Web app Sticker design, product categories with ready-made sizes, sold-out switch | lead-engineer | WP-22 | improvement | IDEA-WP-22-4 | submitted |  |  | 2026-12-21 |
 | [IDEA-AUDIT-1](reviewed/IDEA-AUDIT-1-week1-paas-staging-and-public-webhook-url.md) | Week-1 PaaS (staging + prod) not built; the real-phone demo has no public webhook URL | spec-auditor | WP-01 | scope | §14.3 line 5635, §13.1, §13.8, §13.9 line 5601 | reviewed | ALIGNED | [governance/BACKLOG.md](BACKLOG.md) | 2026-12-17 |
 <!-- gate:register:end -->

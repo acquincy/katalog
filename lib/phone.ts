@@ -25,6 +25,14 @@ export function formatPhone(e164: string): string {
   return `+${e164}`;
 }
 
+/** How a number reads on a shop card: a Nigerian one the local way, "0803 000 0001". */
+export function localPhone(e164: string): string {
+  if (/^234\d{10}$/.test(e164)) {
+    return `0${e164.slice(3, 6)} ${e164.slice(6, 9)} ${e164.slice(9)}`;
+  }
+  return `+${e164}`;
+}
+
 export function whatsappLink(e164: string, text?: string): string {
   const base = `https://wa.me/${e164}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;

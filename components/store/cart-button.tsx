@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
 import { useEffect, useState } from "react";
+import { TrolleyIcon } from "@/components/sticker";
 import { useCart } from "@/lib/cart";
 import { CART_TARGET_ID, FLY_EVENT, LAND_EVENT, type FlyDetail } from "@/lib/fly-to-cart";
 import { cn } from "@/lib/utils";
@@ -39,18 +39,21 @@ export function CartButton({ slug, className }: { slug: string; className?: stri
       href={`/s/${slug}/cart`}
       aria-label={shown > 0 ? `Cart, ${shown} ${shown === 1 ? "item" : "items"}` : "Cart, empty"}
       className={cn(
-        "relative grid size-11 shrink-0 place-items-center rounded-full bg-ink-sheen text-white outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95",
+        // an ink circle with a trolley inside a 44px tap area; the count rides its corner in lavender
+        "group/chip relative grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >
-      {/* key={bump} replays the wobble each time something lands */}
-      <span key={`bump-${bump}`} className={cn("block", bump > 0 && "animate-cart-bump")}>
-        <ShoppingBag className="size-5" strokeWidth={2.2} />
+      <span className="grid size-9 place-items-center rounded-full bg-ink text-white transition-transform group-active/chip:scale-90">
+        {/* key={bump} replays the wobble each time something lands */}
+        <span key={`bump-${bump}`} className={cn("block", bump > 0 && "animate-cart-bump")}>
+          <TrolleyIcon className="size-[18px]" />
+        </span>
       </span>
       {shown > 0 && (
         <span
           key={`count-${shown}`}
-          className="absolute -top-1 -right-1 grid h-5 min-w-5 animate-badge-pop place-items-center rounded-full bg-stamp px-1 text-[11px] font-bold text-white tabular-nums ring-2 ring-background"
+          className="ink-line absolute top-0 right-0 grid h-[18px] min-w-[18px] animate-badge-pop place-items-center rounded-full bg-lavender px-1 text-[10px] font-bold text-ink tabular-nums"
         >
           {shown > 99 ? "99+" : shown}
         </span>

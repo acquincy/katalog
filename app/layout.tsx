@@ -1,30 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Space_Grotesk, Unbounded } from "next/font/google";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { Notices } from "@/components/notice";
 import "./globals.css";
 
-// Fonts chosen with Google's guide: two superfamilies, both with the naira sign.
-// Inter reads clearly at small sizes on any phone (tall x-height, tabular figures);
-// Bricolage Grotesque gives titles and the Katalog name their character (optical
-// sizes and widths). GATE: IDEA-WP-22-4
-const sans = Inter({
-  variable: "--font-inter",
-  subsets: ["latin", "latin-ext"],
-  axes: ["opsz"],
-});
-
-const display = Bricolage_Grotesque({
+// Sticker: Unbounded for titles and the Katalog name, Space Grotesk for text
+// (both carry ₦). GATE: IDEA-WP-22-5
+const display = Unbounded({
   variable: "--font-display",
   subsets: ["latin", "latin-ext"],
-  axes: ["opsz", "wdth"],
+});
+
+const text = Space_Grotesk({
+  variable: "--font-text",
+  subsets: ["latin", "latin-ext"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
-
 
 export const metadata: Metadata = {
   title: { default: "Katalog", template: "%s · Katalog" },
@@ -48,14 +43,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f6f6f8",
+  themeColor: "#f3f0ff",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${sans.variable} ${display.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${text.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         {children}

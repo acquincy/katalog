@@ -1,6 +1,6 @@
 "use client";
 
-import { Minus, Plus, ShoppingBag } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { toast } from "@/components/notice";
 import { QtyNumber } from "@/components/store/qty-number";
@@ -51,12 +51,9 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
   return (
     <>
       {hasOptions && (
-        <section className="mt-6">
-          <h2 className="mb-2.5 flex items-baseline gap-2 text-sm font-bold">
-            Choose one
-            {variant && <span className="font-medium text-muted-foreground">{variant.name}</span>}
-          </h2>
-          <div className="flex flex-wrap gap-2">
+        <section className="mt-4">
+          <h2 className="mb-2 text-sm font-semibold">Choose one</h2>
+          <div className="flex flex-wrap gap-1.5">
             {product.variants.map((v) => {
               const gone = v.stock === 0;
               const selected = v.id === variantId;
@@ -71,9 +68,10 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
                     setQty(1);
                   }}
                   className={cn(
-                    "min-h-11 min-w-14 rounded-lg border-2 border-border bg-card px-4 py-2 text-sm font-semibold transition-colors",
-                    selected ? "border-ink bg-ink text-white" : "hover:border-foreground/30",
-                    gone && "border-dashed text-muted-foreground line-through opacity-60",
+                    // Sticker: pills with the ink outline; the picked one is ink
+                    "relative h-10 min-w-12 rounded-full px-3.5 text-sm font-bold outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95",
+                    selected ? "bg-ink text-white" : "ink-line bg-card text-ink",
+                    gone && "text-muted-foreground line-through opacity-50 shadow-[inset_0_0_0_1.5px_var(--muted-foreground)] active:scale-100",
                   )}
                 >
                   {v.name}
@@ -88,45 +86,43 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
       )}
 
       {/* Buying stays under the thumb on a phone, and sits in place on wider screens. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 shadow-[0_-5px_17px_-10px_oklch(0.3_0.08_287/.08)] backdrop-blur-xl pb-safe md:static md:mt-6 md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 pt-3 md:px-0 md:pt-0">
-          <div className="flex items-center rounded-lg border bg-card">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pt-3 md:px-0 md:pt-0">
+          <div className="ink-line flex h-11 shrink-0 items-center rounded-full bg-card">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               disabled={qty <= 1}
               aria-label="One fewer"
-              className="grid size-12 place-items-center rounded-full disabled:opacity-40"
+              className="grid h-11 w-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             >
-              <Minus className="size-5" />
+              <Minus className="size-4" strokeWidth={2.6} />
             </button>
             <QtyNumber
               value={qty}
               max={left}
               onChange={setQty}
               maxMessage={maxMessage}
-              className="size-9 text-lg"
+              className="h-8 w-7 text-[15px]"
             />
             <button
               type="button"
               onClick={() => setQty((q) => Math.min(left, q + 1))}
               disabled={qty >= left}
               aria-label="One more"
-              className="grid size-12 place-items-center rounded-full disabled:opacity-40"
+              className="grid h-11 w-10 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
             >
-              <Plus className="size-5" />
+              <Plus className="size-4" strokeWidth={2.6} />
             </button>
           </div>
-          <Button size="touch" variant="ink" className="h-12 flex-1 rounded-lg text-[0.95rem] font-bold" onClick={add} disabled={soldOut || (!needsChoice && left === 0)}>
-            {soldOut ? (
-              "Sold out"
-            ) : !needsChoice && left === 0 ? (
-              "All in your cart"
-            ) : (
-              <>
-                <ShoppingBag /> {needsChoice ? "Add to cart" : `Add to cart · ${formatNaira(unit * qty)}`}
-              </>
-            )}
+          <Button size="touch" className="min-w-0 flex-1 px-4" onClick={add} disabled={soldOut || (!needsChoice && left === 0)}>
+            {soldOut
+              ? "Sold out"
+              : !needsChoice && left === 0
+                ? "All in your cart"
+                : needsChoice
+                  ? "Add to cart"
+                  : `Add to cart · ${formatNaira(unit * qty)}`}
           </Button>
         </div>
       </div>

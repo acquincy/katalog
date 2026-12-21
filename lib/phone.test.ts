@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPhone, normalisePhone, whatsappLink } from "./phone";
+import { formatPhone, localPhone, normalisePhone, whatsappLink } from "./phone";
 
 describe("phones are E.164 without the plus", () => {
   it("normalises the ways Nigerians type a number", () => {
@@ -20,6 +20,8 @@ describe("phones are E.164 without the plus", () => {
 
   it("formats and links", () => {
     expect(formatPhone("2348031234567")).toBe("+234 803 123 4567");
+    expect(localPhone("2348030000001")).toBe("0803 000 0001");
+    expect(localPhone("447700900123")).toBe("+447700900123");
     expect(whatsappLink("2348030000001")).toBe("https://wa.me/2348030000001");
     expect(whatsappLink("2348030000001", "Hi there")).toBe("https://wa.me/2348030000001?text=Hi%20there");
   });

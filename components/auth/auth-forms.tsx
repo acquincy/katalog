@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, LockKeyhole, Mail, MailCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "@/components/notice";
 import { checkSignUpEmail, finishSignUp, signIn } from "@/app/actions";
@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
  * leaves this component, no email goes out, and any six digits pass as the
  * code. The email is sent to the server only to pick which shop to open: a
  * new account gets an empty shop, so setup can be seen from the start.
+ * GATE: IDEA-WP-22-5 - Sticker look; the "Preview" notes under each form were
+ * taken off at the founder's request (the screens are still a walk-through).
  */
 
 const EMAIL_KEY = "katalog:signup-email";
@@ -25,15 +27,8 @@ const RESEND_AFTER = 30;
 const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
 
 function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{children}</p>;
+  return <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">{children}</p>;
 }
-
-/** Soft lavender fields that turn white with a violet ring while you type in them. */
-const FIELD =
-  "h-14 rounded-2xl border-transparent bg-secondary/70 ps-12! shadow-[inset_0_1px_2px_rgb(60_30_140/0.06)] transition-[background-color,box-shadow,border-color] hover:bg-secondary focus-visible:border-primary/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/12";
-
-const FIELD_ICON =
-  "pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary";
 
 /** The main button of each screen: a spinner and a "…ing" label while it works. */
 function SubmitButton({
@@ -53,26 +48,11 @@ function SubmitButton({
       size="touch"
       disabled={pending || disabled}
       aria-busy={pending}
-      className={cn(
-        "relative mt-6 h-14 overflow-hidden rounded-2xl bg-linear-to-r from-[#7c5cf0] to-primary text-base shadow-[0_7px_20px_-8px_rgb(91_52_217/.29)]",
-        pending && "disabled:opacity-100",
-      )}
+      className={cn("mt-6 w-full", pending && "disabled:opacity-100")}
     >
-      {pending && <span aria-hidden className="absolute inset-0 animate-pulse bg-white/10" />}
-      <span className="relative inline-flex items-center gap-2">
-        {pending && <Loader2 className="size-5 animate-spin" />}
-        {pending ? pendingLabel : children}
-      </span>
+      {pending && <Loader2 className="size-[18px] animate-spin" />}
+      {pending ? pendingLabel : children}
     </Button>
-  );
-}
-
-function PreviewNote({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-8 rounded-2xl bg-secondary/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
-      <span className="mr-1.5 font-bold tracking-wide text-primary uppercase">Preview</span>
-      {children}
-    </p>
   );
 }
 
@@ -91,11 +71,10 @@ function PasswordField({
   const [shown, setShown] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="font-semibold">
+      <Label htmlFor={id}>
         Password
       </Label>
-      <div className="group relative">
-        <LockKeyhole className={FIELD_ICON} />
+      <div className="relative">
         <Input
           id={id}
           type={shown ? "text" : "password"}
@@ -104,14 +83,14 @@ function PasswordField({
           autoComplete={autoComplete}
           enterKeyHint="go"
           placeholder="••••••••"
-          className={cn(FIELD, "pe-13!")}
+          className="pe-13"
         />
         <button
           type="button"
           onClick={() => setShown(!shown)}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
-          className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute top-1/2 right-0.5 grid size-11 -translate-y-1/2 place-items-center rounded-full text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {shown ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
@@ -125,25 +104,23 @@ function EmailField({ value, onChange }: { value: string; onChange: (value: stri
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="font-semibold">
+      <Label htmlFor={id}>
         Email
       </Label>
-      <div className="group relative">
-        <Mail className={FIELD_ICON} />
+      <div className="relative">
         <Input
-        id={id}
-        type="email"
-        inputMode="email"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="you@example.com"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        enterKeyHint="next"
-        autoFocus
-        className={FIELD}
-      />
+          id={id}
+          type="email"
+          inputMode="email"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="you@example.com"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          enterKeyHint="next"
+          autoFocus
+        />
       </div>
     </div>
   );
@@ -171,10 +148,10 @@ export function SignInForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>Welcome back</Kicker>
-      <h1 className="mt-1.5 text-[1.7rem] leading-tight font-extrabold tracking-tight lg:mt-2 lg:text-[2rem]">Sign in to your shop</h1>
+      <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:mt-2 lg:text-[1.75rem]">Sign in to your shop</h1>
       <p className="mt-1.5 hidden text-muted-foreground lg:block">Pick up your catalogue where you left it.</p>
 
-      <div className="mt-5 flex flex-col gap-4 lg:mt-7">
+      <div className="mt-4 flex flex-col gap-4 lg:mt-7">
         <EmailField value={email} onChange={setEmail} />
         <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
       </div>
@@ -183,17 +160,13 @@ export function SignInForm() {
         Sign in
       </SubmitButton>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
+      <p className="mt-5 text-center text-sm text-foreground">
         New to Katalog?{" "}
-        <Link href="/sign-up" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/sign-up" className="font-semibold text-primary underline underline-offset-4">
           Create an account
         </Link>
       </p>
 
-      <PreviewNote>
-        Passwords are not checked yet. An email you signed up with here opens its own shop; any other email opens
-        the first shop on this computer.
-      </PreviewNote>
     </form>
   );
 }
@@ -221,8 +194,8 @@ export function SignUpForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>New account · 1 of 2</Kicker>
-      <h1 className="mt-1.5 text-[1.7rem] leading-tight font-extrabold tracking-tight lg:mt-2 lg:text-[2rem]">Create your account</h1>
-      <p className="mt-1.5 text-muted-foreground">Then name your shop and start adding products.</p>
+      <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:mt-2 lg:text-[1.75rem]">Create your account</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">Then name your shop and start adding products.</p>
 
       <div className="mt-5 flex flex-col gap-4 lg:mt-7">
         <EmailField value={email} onChange={setEmail} />
@@ -238,16 +211,13 @@ export function SignUpForm() {
         Create account
       </SubmitButton>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
+      <p className="mt-5 text-center text-sm text-foreground">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/sign-in" className="font-semibold text-primary underline underline-offset-4">
           Sign in
         </Link>
       </p>
 
-      <PreviewNote>
-        Accounts live on this computer only, and passwords are not saved. A new account starts with an empty shop.
-      </PreviewNote>
     </form>
   );
 }
@@ -299,11 +269,11 @@ export function VerifyEmailForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>New account · 2 of 2</Kicker>
-      <span className="mt-4 grid size-14 place-items-center rounded-2xl bg-secondary text-primary">
-        <MailCheck className="size-7" />
+      <span className="ink-line mt-3 grid size-11 -rotate-3 place-items-center rounded-[10px] bg-lavender text-ink">
+        <Mail className="size-5" strokeWidth={2.2} />
       </span>
-      <h1 className="mt-4 text-[1.85rem] leading-tight font-extrabold tracking-tight">Check your email</h1>
-      <p className="mt-1.5 text-muted-foreground">
+      <h1 className="mt-3 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:text-[1.75rem]">Check your email</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">
         Enter the 6-digit code we sent to
         <span className="block truncate font-semibold text-foreground">{email ?? "your email address"}</span>
       </p>
@@ -323,17 +293,15 @@ export function VerifyEmailForm() {
           <button
             type="button"
             onClick={resend}
-            className="font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:underline"
+            className="font-semibold text-primary underline underline-offset-4 outline-none"
           >
             Send a new code
           </button>
         )}
-        <Link href="/sign-up" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/sign-up" className="font-semibold text-primary underline underline-offset-4">
           Use a different email
         </Link>
       </div>
-
-      <PreviewNote>No email is sent yet. Any 6 digits will pass.</PreviewNote>
     </form>
   );
 }

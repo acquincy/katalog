@@ -13,8 +13,8 @@ export const LOGO = {
     "M10.4 17.6Q13.4 6.4 25.6 3.4Q18.6 11.4 10.4 17.6Z",
     "M11.2 15.2Q14.2 27.6 26.4 28.7Q19.9 19 11.2 15.2Z",
   ],
-  /** sets the K inside the tile with breathing room */
-  transform: "translate(16 16) scale(0.84) translate(-15.6 -16)",
+  /** sets the K large in the tile: it nearly fills it (Sticker, IDEA-WP-22-5) */
+  transform: "translate(16 16) scale(1.02) translate(-16.6 -16)",
 } as const;
 
 export type LogoTone = "purple" | "black";

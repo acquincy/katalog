@@ -2,170 +2,102 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AtSign, Check, ChevronDown, Copy, ExternalLink, Loader2, Pencil, X } from "lucide-react";
+import { Check, Copy, Loader2, MapPin, Pencil, Phone, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "@/components/notice";
 import { checkUsername, setUsername } from "@/app/actions";
-import { LogoMark } from "@/components/catalogue";
 import { copyText } from "@/components/copy-button";
-import { ShopAvatar } from "@/components/shop-avatar";
+import { ShopCard, ShopName, StoreIcon } from "@/components/sticker";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { localPhone } from "@/lib/phone";
 import type { Shop } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * The seller's name card at the top of the home screen, in the black of the
- * Katalog mark: the photo, the name and the @username, never the raw link. A tap
- * plays a short flourish (a light sweeps across, the photo's ring turns, the name
- * lifts in, the K sways) and opens Copy link, View shop, Username and Edit.
+ * The seller's own shop card at the top of the home screen. It is the same card
+ * customers see: the striped roof, the checker, the name with its K badge, the
+ * description, then the location and phone by their icons. On top of that the
+ * seller gets the @username as a sticker (tap it to change it) and three pills:
+ * View shop, Edit and copy link. GATE: IDEA-WP-22-5
  */
 export function ShopIdentity({
   shop,
   shopUrl,
   shopPath,
 }: {
-  shop: Pick<Shop, "name" | "slug" | "tagline" | "logo">;
+  shop: Pick<Shop, "name" | "slug" | "tagline" | "location" | "phone" | "logo">;
   shopUrl: string;
   shopPath: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const [taps, setTaps] = useState(0);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
-  const words = shop.name.trim().split(/\s+/);
 
   async function copy() {
     if (!(await copyText(shopUrl))) return void toast.error("Couldn’t copy");
     setCopied(true);
-    toast.success("Link copied", { description: `@${shop.slug}` });
+    toast.copied("Link copied");
     window.setTimeout(() => setCopied(false), 1600);
   }
 
+  const onViolet =
+    "inline-flex h-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] outline-none transition-transform hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white active:scale-95";
+
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-[#0b0b10] text-white shadow-soft">
-      {/* a purple glow in one corner and a fine rule along the top */}
-      <span aria-hidden className="absolute -top-24 -left-16 -z-10 size-56 rounded-full bg-primary/45 blur-3xl" />
-      <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-[#a78bfa] to-transparent" />
-
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((o) => !o);
-          setTaps((t) => t + 1);
-        }}
-        aria-expanded={open}
-        className="relative flex w-full items-center gap-4 overflow-hidden p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] sm:p-5"
-      >
-        {/* the three-moon K, large and faint */}
-        <span
-          aria-hidden
-          key={`k-${taps}`}
-          className={cn("pointer-events-none absolute -top-5 right-8 origin-top text-white opacity-[0.07]", taps > 0 && "animate-moon-sway")}
+    <ShopCard className="mr-[3px] mb-[3px]">
+      <div className="flex flex-col items-start gap-2 px-4 pt-3 pb-4">
+        <h1 className="max-w-full font-heading text-[1.625rem] leading-[1.12] font-extrabold tracking-[-0.03em] break-words">
+          <ShopName name={shop.name} />
+        </h1>
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          aria-label={`Change username @${shop.slug}`}
+          className="ink-line inline-flex h-[26px] max-w-full -rotate-2 items-center rounded-full bg-lavender px-[11px] text-[13px] font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white active:scale-95"
         >
-          <LogoMark tile={false} className="size-32" />
-        </span>
-        {taps > 0 && (
-          <span
-            key={`sheen-${taps}`}
-            aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-sheen bg-linear-to-r from-transparent via-white/12 to-transparent"
-          />
-        )}
-
-        <span className="relative grid size-16 shrink-0 place-items-center sm:size-[4.5rem]">
-          <span
-            key={`ring-${taps}`}
-            aria-hidden
-            className={cn(
-              "absolute inset-0 rounded-full bg-[conic-gradient(from_0deg,#a78bfa,#5b34d9,#ffffff,#a78bfa)]",
-              taps > 0 && "animate-ring-turn",
-            )}
-          />
-          <span className="absolute inset-[2.5px] rounded-full bg-[#0b0b10]" />
-          <ShopAvatar shop={shop} className="relative size-[calc(100%-9px)] bg-primary text-lg text-white" />
-        </span>
-
-        <span className="relative min-w-0 flex-1">
-          <span key={`name-${taps}`} className="flex flex-wrap gap-x-[0.26em] font-heading text-[1.4rem] leading-tight font-bold tracking-[-0.02em] sm:text-2xl">
-            {words.map((word, i) => (
-              <span key={i} className={cn("inline-block", taps > 0 && "animate-word-up")} style={{ animationDelay: `${i * 70}ms` }}>
-                {word}
-              </span>
-            ))}
+          <span className="truncate">@{shop.slug}</span>
+        </button>
+        {shop.tagline && <p className="text-sm leading-snug">{shop.tagline}</p>}
+        <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold">
+          {shop.location && (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <MapPin aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+              <span className="truncate">{shop.location}</span>
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <Phone aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+            {localPhone(shop.phone)}
           </span>
-          <span className="mt-1 block truncate text-sm font-bold whitespace-nowrap text-[#c4b5fd]">@{shop.slug}</span>
-          {shop.tagline && <span className="block truncate text-xs text-white/55">{shop.tagline}</span>}
-        </span>
+        </div>
 
-        <ChevronDown
-          aria-hidden
-          className={cn("relative size-5 shrink-0 text-white/50 transition-transform duration-500", open && "rotate-180 text-white")}
-        />
-      </button>
-
-      {/* the actions slide out from under the name */}
-      <div
-        className={cn(
-          "grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
-      >
-        <div className="overflow-hidden">
-          <div className="grid grid-cols-4 gap-2 border-t border-white/10 p-3 sm:p-4" inert={!open}>
-            <Action onClick={copy} label={copied ? "Copied" : "Copy link"} delay={0} open={open}>
-              {copied ? <Check /> : <Copy />}
-            </Action>
-            <Action href={shopPath} label="View shop" delay={50} open={open} external>
-              <ExternalLink />
-            </Action>
-            <Action onClick={() => setEditing(true)} label="Username" delay={100} open={open}>
-              <AtSign />
-            </Action>
-            <Action href="/settings" label="Edit" delay={150} open={open}>
-              <Pencil />
-            </Action>
-          </div>
+        <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
+          <Link
+            href={shopPath}
+            target="_blank"
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white pr-[18px] pl-[13px] text-sm font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary active:scale-95"
+          >
+            <StoreIcon className="text-primary" />
+            View shop
+          </Link>
+          <Link href="/settings" className={cn(onViolet, "gap-2 pr-[18px] pl-[13px]")}>
+            <Pencil aria-hidden className="size-4" strokeWidth={2.2} />
+            Edit
+          </Link>
+          <button
+            type="button"
+            onClick={copy}
+            aria-label={copied ? "Link copied" : "Copy link"}
+            title="Copy link"
+            className={cn(onViolet, "size-10")}
+          >
+            {copied ? <Check className="size-4" strokeWidth={2.4} /> : <Copy className="size-4" strokeWidth={2.2} />}
+          </button>
         </div>
       </div>
 
-      <UsernameDrawer open={editing} onOpenChange={setEditing} shop={shop} />
-    </section>
-  );
-}
-
-function Action({
-  children,
-  label,
-  delay,
-  open,
-  href,
-  external,
-  onClick,
-}: {
-  children: React.ReactNode;
-  label: string;
-  delay: number;
-  open: boolean;
-  href?: string;
-  external?: boolean;
-  onClick?: () => void;
-}) {
-  const className = cn(
-    "flex h-16 flex-col items-center justify-center gap-1.5 rounded-lg bg-white/8 text-xs font-semibold text-white ring-1 ring-white/10 transition-all duration-500 hover:bg-white/14 active:scale-95 [&_svg]:size-[18px] [&_svg]:text-[#c4b5fd]",
-    open ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0",
-  );
-  const style = { transitionDelay: open ? `${delay}ms` : "0ms" };
-  return href ? (
-    <Link href={href} target={external ? "_blank" : undefined} className={className} style={style}>
-      {children}
-      {label}
-    </Link>
-  ) : (
-    <button type="button" onClick={onClick} className={className} style={style}>
-      {children}
-      {label}
-    </button>
+      <UsernameDialog open={editing} onOpenChange={setEditing} shop={shop} />
+    </ShopCard>
   );
 }
 
@@ -173,26 +105,26 @@ function Action({
 
 type CheckState = { state: "idle" | "checking" | "free" | "bad"; message?: string };
 
-function UsernameDrawer({
+function UsernameDialog({
   open,
   onOpenChange,
   shop,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  shop: Pick<Shop, "name" | "slug" | "logo">;
+  shop: Pick<Shop, "slug">;
 }) {
   return (
-    <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
-      <DrawerContent className="mx-auto max-w-lg">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[21.25rem] p-4">
         {/* mounted fresh on each open, so it starts from the current username */}
         {open && <UsernameEditor shop={shop} onDone={() => onOpenChange(false)} />}
-      </DrawerContent>
-    </Drawer>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "name" | "slug" | "logo">; onDone: () => void }) {
+function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "slug">; onDone: () => void }) {
   const router = useRouter();
   const [value, setValue] = useState(shop.slug);
   const [check, setCheck] = useState<CheckState>({ state: "idle" });
@@ -219,7 +151,6 @@ function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "name" | "slug" | "
     startSaving(async () => {
       const result = await setUsername(value);
       if (!result.ok) return void setCheck({ state: "bad", message: result.error });
-      toast.success(`You’re now @${result.username}`, { description: "Old links still work" });
       router.refresh();
       onDone();
     });
@@ -229,33 +160,24 @@ function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "name" | "slug" | "
 
   return (
     <form
-      className="flex flex-col gap-5 p-4 pb-safe"
+      className="flex flex-col gap-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (changed && status.state === "free") save();
       }}
     >
-      <DrawerHeader className="p-0 text-center">
-        <DrawerTitle className="text-xl font-extrabold">Your username</DrawerTitle>
-      </DrawerHeader>
-
-      {/* how it will look */}
-      <div className="flex items-center gap-3 rounded-xl bg-[#0b0b10] p-3 text-white">
-        <ShopAvatar shop={shop} className="size-11 bg-primary text-sm text-white" />
-        <div className="min-w-0">
-          <p className="truncate font-bold">{shop.name}</p>
-          <p key={value} className="animate-word-up truncate text-sm font-bold text-[#c4b5fd]">@{value || "…"}</p>
-        </div>
-      </div>
+      <DialogTitle className="pr-9 text-base font-bold tracking-[-0.02em]">Your username</DialogTitle>
 
       <div>
+        {/* a field like every other: white, ink outline, violet while typing or once it is free */}
         <div
           className={cn(
-            "flex h-14 items-center rounded-xl bg-secondary/70 px-4 ring-2 transition-colors focus-within:bg-card",
-            status.state === "bad" ? "ring-destructive/60" : status.state === "free" ? "ring-success/60" : "ring-transparent focus-within:ring-primary/40",
+            "flex h-12 items-center rounded-lg bg-card px-3.5 shadow-[inset_0_0_0_1.5px_var(--ink)] focus-within:shadow-[inset_0_0_0_2px_var(--primary)]",
+            status.state === "free" && "shadow-[inset_0_0_0_2px_var(--primary)]",
+            status.state === "bad" && "shadow-[inset_0_0_0_2px_var(--destructive)] focus-within:shadow-[inset_0_0_0_2px_var(--destructive)]",
           )}
         >
-          <span className="text-lg font-bold text-primary">@</span>
+          <span className="text-base font-bold text-primary">@</span>
           <input
             value={value}
             onChange={(e) => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 30))}
@@ -264,19 +186,19 @@ function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "name" | "slug" | "
             autoCorrect="off"
             spellCheck={false}
             aria-label="Username"
-            className="h-full min-w-0 flex-1 bg-transparent pl-1 text-lg font-bold outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent pl-1.5 text-base font-semibold outline-none"
           />
           <span className="grid size-6 place-items-center" aria-hidden>
-            {status.state === "checking" && <Loader2 className="size-5 animate-spin text-muted-foreground" />}
-            {status.state === "free" && <Check className="size-5 text-success" strokeWidth={3} />}
-            {status.state === "bad" && <X className="size-5 text-destructive" strokeWidth={3} />}
+            {status.state === "checking" && <Loader2 className="size-[18px] animate-spin text-muted-foreground" />}
+            {status.state === "free" && <Check className="size-[18px] text-primary" strokeWidth={3} />}
+            {status.state === "bad" && <X className="size-[18px] text-destructive" strokeWidth={3} />}
           </span>
         </div>
         <p
           aria-live="polite"
           className={cn(
-            "mt-2 min-h-5 px-1 text-sm font-medium",
-            status.state === "bad" ? "text-destructive" : status.state === "free" ? "text-success" : "text-muted-foreground",
+            "mt-2 min-h-5 text-[13px] font-medium",
+            status.state === "bad" ? "text-destructive" : status.state === "free" ? "text-primary" : "text-muted-foreground",
           )}
         >
           {status.state === "free"
@@ -289,8 +211,8 @@ function UsernameEditor({ shop, onDone }: { shop: Pick<Shop, "name" | "slug" | "
         </p>
       </div>
 
-      <Button type="submit" size="touch" disabled={!changed || status.state !== "free" || saving}>
-        {saving ? "Saving…" : "Save username"}
+      <Button type="submit" size="touch" className="w-full" disabled={!changed || status.state !== "free" || saving}>
+        {saving ? "Saving…" : "Save"}
       </Button>
     </form>
   );

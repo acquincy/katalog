@@ -1,15 +1,8 @@
 import { initials, mediaPath } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
-// Soft tints for products that have no photo yet.
-const TINTS = [
-  "from-[oklch(0.94_0.04_293)] to-[oklch(0.9_0.07_293)] text-[oklch(0.45_0.18_287)]",
-  "from-[oklch(0.95_0.035_350)] to-[oklch(0.91_0.06_350)] text-[oklch(0.5_0.16_355)]",
-  "from-[oklch(0.95_0.04_250)] to-[oklch(0.91_0.06_255)] text-[oklch(0.45_0.14_258)]",
-  "from-[oklch(0.95_0.04_60)] to-[oklch(0.91_0.07_55)] text-[oklch(0.5_0.13_50)]",
-  "from-[oklch(0.95_0.035_170)] to-[oklch(0.91_0.06_170)] text-[oklch(0.45_0.1_170)]",
-  "from-[oklch(0.95_0.035_315)] to-[oklch(0.91_0.06_315)] text-[oklch(0.47_0.16_315)]",
-];
+// Flat violet tints for products that have no photo yet (no other hues: IDEA-WP-22-5).
+const TINTS = ["bg-[#e2dbff] text-[#5b34d9]", "bg-[#ddd4ff] text-[#4a2bb8]", "bg-[#cdbfff] text-[#3f22a8]", "bg-[#ebe6ff] text-[#5b34d9]"];
 
 function tintFor(name: string): string {
   let hash = 0;
@@ -17,7 +10,7 @@ function tintFor(name: string): string {
   return TINTS[hash % TINTS.length];
 }
 
-/** A product photo, or a soft gradient tile with initials when there is none yet. */
+/** A product photo, or a flat violet tile with initials when there is none yet. */
 export function ProductImage({
   image,
   name,
@@ -48,7 +41,7 @@ export function ProductImage({
     <div
       aria-hidden
       className={cn(
-        "grid place-items-center bg-linear-to-br font-extrabold tracking-tight select-none",
+        "grid place-items-center font-heading font-bold tracking-[-0.03em] select-none",
         sizes === "thumb" ? "text-base" : sizes === "full" ? "text-7xl" : "text-3xl",
         tintFor(name),
         className,
