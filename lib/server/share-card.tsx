@@ -1,0 +1,186 @@
+import { ImageResponse } from "next/og";
+import { LOGO } from "@/lib/logo";
+import { samplePhotoKey, samplePhotoSvg } from "@/lib/sample-photos";
+import { initials } from "@/lib/catalog";
+import { uploadDataUrl } from "@/lib/server/app-icon";
+
+/**
+ * The picture WhatsApp, Instagram, Facebook and X show under a shared link
+ * (IDEA-WP-22-4). Every card is Katalog's: violet, with the three-moon K
+ * large in the background, so a Katalog link is known on sight. On top: the
+ * shop or product, the shop's @username, and a photo when there is one.
+ */
+
+export const CARD = { width: 1200, height: 630 } as const;
+
+/** A product photo or shop logo, as something the renderer can draw. */
+export async function cardPhoto(name: string | null | undefined): Promise<string | null> {
+  if (!name) return null;
+  const key = samplePhotoKey(name);
+  if (key) {
+    const svg = samplePhotoSvg(key);
+    return svg ? `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` : null;
+  }
+  return uploadDataUrl(name);
+}
+
+function Mark({ size, tile, opacity = 1 }: { size: number; tile?: "purple" | "black"; opacity?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" style={{ opacity }}>
+      {tile && <rect width="32" height="32" rx="7" fill={LOGO[tile]} />}
+      <g fill="white" transform={LOGO.transform}>
+        {LOGO.strokes.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** The built-in font has no ₦, so the sign is drawn: an N with two bars. */
+function Money({ text, size, color }: { text: string; size: number; color: string }) {
+  const parts = text.split("₦");
+  return (
+    <div style={{ display: "flex", alignItems: "center", fontSize: size, color }}>
+      {parts.map((part, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center" }}>
+          {i > 0 && (
+            <svg width={size * 0.66} height={size * 0.74} viewBox="0 0 20 22" style={{ marginRight: size * 0.04 }}>
+              <path d="M4 21V1.5L16 20.5V1" fill="none" stroke={color} strokeWidth="2.4" strokeLinejoin="round" />
+              <path d="M0.5 9H19.5M0.5 13H19.5" stroke={color} strokeWidth="1.9" />
+            </svg>
+          )}
+          {part}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function shareCard({
+  title,
+  line,
+  handle,
+  photo,
+  avatar,
+}: {
+  title: string;
+  /** the price, or the shop's tagline */
+  line?: string | null;
+  /** "@amaka-styles" */
+  handle?: string | null;
+  photo?: string | null;
+  /** shop logo (data URL) or its initials */
+  avatar?: { photo: string | null; name: string } | null;
+}): ImageResponse {
+  const long = title.length > 26;
+  return new ImageResponse(
+    (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          position: "relative",
+          overflow: "hidden",
+          background: "linear-gradient(135deg, #3b1ea8 0%, #5b34d9 48%, #8b5cf6 100%)",
+          color: "white",
+          fontFamily: "sans-serif",
+        }}
+      >
+        {/* the brand, big and quiet behind everything */}
+        <div style={{ position: "absolute", right: -170, bottom: -230, display: "flex" }}>
+          <Mark size={900} opacity={0.13} />
+        </div>
+        <div style={{ position: "absolute", left: -60, top: -110, display: "flex" }}>
+          <Mark size={300} opacity={0.06} />
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div style={{ display: "flex", borderRadius: 14, boxShadow: "0 0 0 3px rgba(255,255,255,0.22)" }}>
+              <Mark size={56} tile="black" />
+            </div>
+            <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em" }}>Katalog</span>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", maxWidth: photo ? 620 : 980 }}>
+            {avatar && (
+              <div
+                style={{
+                  display: "flex",
+                  width: 92,
+                  height: 92,
+                  marginBottom: 26,
+                  borderRadius: 999,
+                  overflow: "hidden",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: "rgba(255,255,255,0.16)",
+                  boxShadow: "0 0 0 5px rgba(255,255,255,0.2)",
+                  fontSize: 38,
+                  fontWeight: 700,
+                }}
+              >
+                {avatar.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatar.photo} width={92} height={92} style={{ objectFit: "cover" }} alt="" />
+                ) : (
+                  initials(avatar.name)
+                )}
+              </div>
+            )}
+            <div style={{ fontSize: long ? 58 : 74, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{title}</div>
+            {line && (
+              <div style={{ display: "flex", marginTop: 18 }}>
+                <Money text={line} size={40} color="#e9e2ff" />
+              </div>
+            )}
+          </div>
+
+          {handle ? (
+            <div style={{ display: "flex" }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: "14px 26px",
+                  borderRadius: 14,
+                  background: "white",
+                  color: "#3b1ea8",
+                  fontSize: 30,
+                  fontWeight: 700,
+                }}
+              >
+                <div style={{ width: 12, height: 12, borderRadius: 999, background: "#22c55e" }} />
+                {handle}
+              </div>
+            </div>
+          ) : (
+            <div style={{ fontSize: 30, color: "rgba(255,255,255,0.8)" }}>Your shop, one link away.</div>
+          )}
+        </div>
+
+        {photo && (
+          <div style={{ display: "flex", alignItems: "center", paddingRight: 80 }}>
+            <div
+              style={{
+                display: "flex",
+                padding: 14,
+                borderRadius: 26,
+                background: "white",
+                transform: "rotate(3deg)",
+                boxShadow: "0 30px 60px -20px rgba(20,8,60,0.55)",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={photo} width={400} height={400} style={{ borderRadius: 16, objectFit: "cover" }} alt="" />
+            </div>
+          </div>
+        )}
+      </div>
+    ),
+    { ...CARD, headers: { "Cache-Control": "public, max-age=600, stale-while-revalidate=86400" } },
+  );
+}

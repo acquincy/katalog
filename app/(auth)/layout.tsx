@@ -1,61 +1,57 @@
 import Link from "next/link";
-import { PriceTag, Wordmark } from "@/components/catalogue";
-
-/** A few lines from the contents page of a catalogue, to dress the cover. */
-const CONTENTS = [
-  { no: "01", name: "Ankara Wrap Dress", price: "₦45,000" },
-  { no: "02", name: "Adire Two-Piece Set", price: "₦38,000" },
-  { no: "03", name: "Beaded Clutch Bag", price: "₦12,000" },
-];
+import { AuthArt } from "@/components/auth/auth-art";
+import { LogoMark, Wordmark } from "@/components/catalogue";
 
 /**
- * Sign in, sign up and verify email share this frame: the form on cream paper,
- * and on wide screens the front cover of a catalogue filling the other half.
+ * Sign in, sign up and verify email share this frame. On a phone a violet band
+ * with the artwork sits on top and the form rises over it on a white sheet; on
+ * wide screens the form takes the left side and the band the right.
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid min-h-dvh flex-1 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <aside className="relative isolate hidden overflow-hidden bg-jacket text-jacket-foreground lg:flex lg:flex-col lg:justify-between lg:py-12 lg:pr-12 lg:pl-16 xl:pl-20">
-        <div aria-hidden className="cover-pattern absolute inset-0 -z-10 opacity-15" />
-        <div aria-hidden className="absolute inset-y-0 left-0 w-6 border-r border-dashed border-current/35 bg-black/15" />
+    <div className="flex min-h-dvh flex-1 flex-col bg-card lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <header className="bg-hero relative isolate overflow-hidden pt-safe text-white lg:order-2 lg:flex lg:flex-col lg:justify-center">
+        <div className="dot-grid absolute inset-0 -z-10" />
+        <div className="absolute -top-24 -right-20 -z-10 size-72 rounded-full bg-[#a78bfa]/30 blur-3xl" />
+        <div className="absolute -bottom-28 -left-16 -z-10 size-64 rounded-full bg-[#ec4899]/15 blur-3xl" />
+        <svg aria-hidden className="absolute -top-28 -right-28 -z-10 size-96 opacity-[0.14]" viewBox="0 0 200 200">
+          {[34, 54, 74, 94].map((r) => (
+            <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="white" strokeWidth="0.7" />
+          ))}
+        </svg>
 
-        <Wordmark className="text-2xl" />
+        <div className="mx-auto w-full max-w-md px-5 pt-3 pb-12 lg:max-w-xl lg:px-12 lg:py-16">
+          <div className="flex items-center justify-between lg:hidden">
+            <Link href="/sign-in" aria-label="Katalog" className="flex items-center gap-2 text-xl font-extrabold tracking-tight">
+              <span className="rounded-lg bg-white/15 p-0.5 ring-1 ring-white/25">
+                <LogoMark className="size-7" />
+              </span>
+              Katalog
+            </Link>
+            <span className="rounded-lg bg-white/12 px-3 py-1 text-[11px] font-semibold tracking-wide ring-1 ring-white/20">
+              For social sellers
+            </span>
+          </div>
 
-        <div>
-          <p className="font-mono text-xs tracking-[0.2em] uppercase opacity-80">Your catalogue</p>
-          <p className="mt-3 max-w-md font-heading text-5xl leading-[1.04] font-bold tracking-tight text-balance xl:text-6xl">
-            Everything you sell, on one link.
+          <AuthArt className="mt-4 lg:mt-0 lg:mb-24 lg:scale-[1.4] xl:scale-[1.55]" />
+
+          <h2 className="mt-5 text-[1.6rem] leading-[1.08] font-extrabold tracking-tight text-balance lg:mt-0 lg:text-center lg:text-5xl">
+            Your shop, one link away.
+          </h2>
+          <p className="mt-1 text-[13px] leading-snug text-white/75 lg:mx-auto lg:mt-4 lg:max-w-sm lg:text-center lg:text-base">
+            Post it on Status, Instagram or TikTok. Customers send their cart to your WhatsApp.
           </p>
-          <ul className="mt-10 flex max-w-md flex-col">
-            {CONTENTS.map((item) => (
-              <li
-                key={item.no}
-                className="flex items-center gap-3 border-t border-dashed border-current/30 py-3.5 last:border-b"
-              >
-                <span className="font-mono text-xs tracking-wider opacity-70">No. {item.no}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">{item.name}</span>
-                <PriceTag size="sm">{item.price}</PriceTag>
-              </li>
-            ))}
-          </ul>
         </div>
+      </header>
 
-        <p className="max-w-sm text-sm leading-relaxed opacity-85">
-          Add your products, set your prices, and share them on WhatsApp, Instagram and anywhere else you sell.
-        </p>
-      </aside>
-
-      <main className="mx-auto flex w-full max-w-md flex-col px-5 pt-6 pb-safe lg:justify-center lg:px-8 lg:py-12">
-        <Link href="/sign-in" aria-label="Katalog" className="self-start lg:hidden">
-          <Wordmark />
-        </Link>
-        {/* On a phone the cover shrinks to a strip, so the form stays above the keyboard. */}
-        <div className="relative isolate mt-5 overflow-hidden rounded-2xl bg-jacket py-4 pr-4 pl-8 text-jacket-foreground shadow-lg shadow-foreground/15 lg:hidden">
-          <div aria-hidden className="cover-pattern absolute inset-0 -z-10 opacity-15" />
-          <div aria-hidden className="absolute inset-y-0 left-0 w-3.5 border-r border-dashed border-current/35 bg-black/15" />
-          <p className="font-heading text-xl leading-tight font-bold tracking-tight">Everything you sell, on one link.</p>
+      <main className="relative z-10 -mt-8 flex flex-1 animate-rise flex-col rounded-t-3xl bg-card px-5 pt-2.5 pb-safe shadow-[0_-8px_24px_-11px_rgb(40_16_110/.16)] lg:order-1 lg:mt-0 lg:justify-center lg:rounded-none lg:px-10 lg:py-12 lg:shadow-none">
+        <div className="mx-auto w-full max-w-md">
+          <span aria-hidden className="mx-auto mb-5 block h-1.5 w-11 rounded-full bg-foreground/10 lg:hidden" />
+          <Link href="/sign-in" aria-label="Katalog" className="mb-10 hidden lg:inline-flex">
+            <Wordmark />
+          </Link>
+          {children}
         </div>
-        <div className="mt-7 lg:mt-0">{children}</div>
       </main>
     </div>
   );

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ListSkeleton, PageHeader } from "@/components/seller/page-header";
 import { ProductForm } from "@/components/seller/product-form";
 import { ShareButton } from "@/components/share-sheet";
-import { productShareTarget } from "@/lib/catalog";
+import { productShareTarget, sectionsOf } from "@/lib/catalog";
 import { getOrigin } from "@/lib/server/origin";
 import { requireShopData } from "@/lib/server/session";
 
@@ -17,7 +17,7 @@ export default function EditProductPage({ params }: { params: Params }) {
     <Suspense
       fallback={
         <>
-          <PageHeader title="Edit product" back="/products" />
+          <PageHeader title="Edit product" back="/" />
           <ListSkeleton rows={3} />
         </>
       }
@@ -40,14 +40,13 @@ async function EditProduct({ params }: { params: Params }) {
     <>
       <PageHeader
         title="Edit product"
-        subtitle={`${shop.code}-${product.code}`}
-        back="/products"
+        back="/"
         action={
           <ShareButton target={productShareTarget(shop, product, origin)} variant="secondary" size="touch-sm" />
         }
       />
       {/* key: a saved edit remounts the form with the fresh values */}
-      <ProductForm key={product.updated_at} product={product} />
+      <ProductForm key={product.updated_at} product={product} categories={sectionsOf(shop, products).map((c) => c.name)} />
     </>
   );
 }

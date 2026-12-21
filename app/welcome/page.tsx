@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SetupWizard } from "@/components/seller/setup-wizard";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getOrigin } from "@/lib/server/origin";
 import { isSignedIn } from "@/lib/server/session";
 import { getShop, slugsInUse, workspaceForWrite } from "@/lib/server/store";
 
@@ -31,6 +30,6 @@ export default function WelcomePage() {
 async function Welcome() {
   if (!(await isSignedIn())) redirect("/sign-up");
   if (await getShop()) redirect("/");
-  const [origin, taken] = await Promise.all([getOrigin(), workspaceForWrite().then(slugsInUse)]);
-  return <SetupWizard host={origin.replace(/^https?:\/\//, "")} takenSlugs={taken} />;
+  const taken = await workspaceForWrite().then(slugsInUse);
+  return <SetupWizard takenSlugs={taken} />;
 }

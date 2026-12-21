@@ -2,7 +2,7 @@
 
 /**
  * The little moment when something goes in the cart: a copy of the product
- * photo lifts off, arcs over to the floating cart and drops in. The cart's
+ * photo lifts off, arcs over to the cart in the shop's header and drops in. The cart's
  * number goes up when it lands, not before.
  *
  * Events on window let the add button and the floating cart talk without
@@ -31,12 +31,13 @@ function sourcePhoto(): HTMLElement | null {
   return best;
 }
 
-export function flyToCart(qty: number): void {
+/** `photo`: the photo to fly (a product card's); defaults to the product page's gallery. */
+export function flyToCart(qty: number, photo?: HTMLElement | null): void {
   const detail: FlyDetail = { qty };
   const land = () => window.dispatchEvent(new CustomEvent<FlyDetail>(LAND_EVENT, { detail }));
   window.dispatchEvent(new CustomEvent<FlyDetail>(FLY_EVENT, { detail }));
 
-  const source = sourcePhoto();
+  const source = photo ?? sourcePhoto();
   const target = document.getElementById(CART_TARGET_ID);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (!source || !target || reduced || typeof source.animate !== "function") {

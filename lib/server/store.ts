@@ -134,11 +134,15 @@ export function createAccount(email: string): Promise<string | null> {
   });
 }
 
-/** Links are shared by every shop on this computer, so two shops cannot have the same one. */
+/**
+ * Usernames are shared by every shop on this computer, so two shops cannot have
+ * the same one; another shop's old usernames stay reserved so its old links keep working.
+ */
 export async function slugTaken(slug: string, exceptWorkspace: string): Promise<boolean> {
   for (const workspace of await listWorkspaces()) {
     if (workspace === exceptWorkspace) continue;
-    if ((await readDbFile(dbFileFor(workspace))).shop?.slug === slug) return true;
+    const shop = (await readDbFile(dbFileFor(workspace))).shop;
+    if (shop?.slug === slug || shop?.former_slugs?.includes(slug)) return true;
   }
   return false;
 }
@@ -148,8 +152,8 @@ export async function slugsInUse(exceptWorkspace: string): Promise<string[]> {
   const slugs: string[] = [];
   for (const workspace of await listWorkspaces()) {
     if (workspace === exceptWorkspace) continue;
-    const slug = (await readDbFile(dbFileFor(workspace))).shop?.slug;
-    if (slug) slugs.push(slug);
+    const shop = (await readDbFile(dbFileFor(workspace))).shop;
+    if (shop) slugs.push(shop.slug, ...(shop.former_slugs ?? []));
   }
   return slugs;
 }
@@ -192,19 +196,24 @@ export async function getShopData(): Promise<ShopData | null> {
 }
 
 /** What a customer may see: the shop and its live products only. Customers have no session, so every shop is searched. */
+function publicView(db: Db): { shop: Shop; products: Product[] } {
+  return {
+    shop: db.shop!,
+    products: db.products.filter((p) => p.is_active).sort((a, b) => b.created_at.localeCompare(a.created_at)),
+  };
+}
+
 export async function getPublicShop(
   slug: string,
 ): Promise<{ shop: Shop; products: Product[] } | null> {
   const wanted = slug.toLowerCase();
+  // the current username first; then an old one, whose pages forward to the new
+  let former: Db | null = null;
   for (const workspace of await listWorkspaces()) {
     const db = await readDbFile(dbFileFor(workspace));
-    if (!db.shop || db.shop.slug !== wanted) continue;
-    return {
-      shop: db.shop,
-      products: db.products
-        .filter((p) => p.is_active)
-        .sort((a, b) => b.created_at.localeCompare(a.created_at)),
-    };
+    if (!db.shop) continue;
+    if (db.shop.slug === wanted) return publicView(db);
+    if (!former && db.shop.former_slugs?.includes(wanted)) former = db;
   }
-  return null;
+  return former ? publicView(former) : null;
 }

@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, MailCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2, LockKeyhole, Mail, MailCheck } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/notice";
 import { checkSignUpEmail, finishSignUp, signIn } from "@/app/actions";
 import { CodeInput } from "@/components/auth/code-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 /*
  * GATE: IDEA-WP-22-3 - these screens show the flow only. The password never
@@ -24,13 +25,52 @@ const RESEND_AFTER = 30;
 const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
 
 function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="font-mono text-[11px] tracking-[0.18em] text-muted-foreground uppercase">{children}</p>;
+  return <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{children}</p>;
+}
+
+/** Soft lavender fields that turn white with a violet ring while you type in them. */
+const FIELD =
+  "h-14 rounded-2xl border-transparent bg-secondary/70 ps-12! shadow-[inset_0_1px_2px_rgb(60_30_140/0.06)] transition-[background-color,box-shadow,border-color] hover:bg-secondary focus-visible:border-primary/50 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/12";
+
+const FIELD_ICON =
+  "pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary";
+
+/** The main button of each screen: a spinner and a "…ing" label while it works. */
+function SubmitButton({
+  pending,
+  disabled,
+  pendingLabel,
+  children,
+}: {
+  pending: boolean;
+  disabled?: boolean;
+  pendingLabel: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      type="submit"
+      size="touch"
+      disabled={pending || disabled}
+      aria-busy={pending}
+      className={cn(
+        "relative mt-6 h-14 overflow-hidden rounded-2xl bg-linear-to-r from-[#7c5cf0] to-primary text-base shadow-[0_7px_20px_-8px_rgb(91_52_217/.29)]",
+        pending && "disabled:opacity-100",
+      )}
+    >
+      {pending && <span aria-hidden className="absolute inset-0 animate-pulse bg-white/10" />}
+      <span className="relative inline-flex items-center gap-2">
+        {pending && <Loader2 className="size-5 animate-spin" />}
+        {pending ? pendingLabel : children}
+      </span>
+    </Button>
+  );
 }
 
 function PreviewNote({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mt-8 rounded-xl border border-dashed border-foreground/20 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-      <span className="mr-1.5 font-mono tracking-wider text-foreground uppercase">Preview</span>
+    <p className="mt-8 rounded-2xl bg-secondary/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+      <span className="mr-1.5 font-bold tracking-wide text-primary uppercase">Preview</span>
       {children}
     </p>
   );
@@ -51,8 +91,11 @@ function PasswordField({
   const [shown, setShown] = useState(false);
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Password</Label>
-      <div className="relative">
+      <Label htmlFor={id} className="font-semibold">
+        Password
+      </Label>
+      <div className="group relative">
+        <LockKeyhole className={FIELD_ICON} />
         <Input
           id={id}
           type={shown ? "text" : "password"}
@@ -60,14 +103,15 @@ function PasswordField({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           enterKeyHint="go"
-          className="h-13 pr-13"
+          placeholder="••••••••"
+          className={cn(FIELD, "pe-13!")}
         />
         <button
           type="button"
           onClick={() => setShown(!shown)}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
-          className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute top-1/2 right-1.5 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {shown ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
         </button>
@@ -81,8 +125,12 @@ function EmailField({ value, onChange }: { value: string; onChange: (value: stri
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>Email</Label>
-      <Input
+      <Label htmlFor={id} className="font-semibold">
+        Email
+      </Label>
+      <div className="group relative">
+        <Mail className={FIELD_ICON} />
+        <Input
         id={id}
         type="email"
         inputMode="email"
@@ -94,8 +142,9 @@ function EmailField({ value, onChange }: { value: string; onChange: (value: stri
         spellCheck={false}
         enterKeyHint="next"
         autoFocus
-        className="h-13"
+        className={FIELD}
       />
+      </div>
     </div>
   );
 }
@@ -110,8 +159,8 @@ export function SignInForm() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!looksLikeEmail(email)) return void toast.error("Enter your email address.");
-    if (!password) return void toast.error("Enter your password.");
+    if (!looksLikeEmail(email)) return void toast.error("Enter your email");
+    if (!password) return void toast.error("Enter your password");
     start(async () => {
       const result = await signIn(email);
       if (!result.ok) return void toast.error(result.error);
@@ -122,17 +171,17 @@ export function SignInForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>Welcome back</Kicker>
-      <h1 className="mt-2 text-[1.9rem] leading-tight font-bold">Sign in to your shop</h1>
-      <p className="mt-1.5 text-muted-foreground">Pick up your catalogue where you left it.</p>
+      <h1 className="mt-1.5 text-[1.7rem] leading-tight font-extrabold tracking-tight lg:mt-2 lg:text-[2rem]">Sign in to your shop</h1>
+      <p className="mt-1.5 hidden text-muted-foreground lg:block">Pick up your catalogue where you left it.</p>
 
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-5 flex flex-col gap-4 lg:mt-7">
         <EmailField value={email} onChange={setEmail} />
         <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
       </div>
 
-      <Button type="submit" size="touch" className="mt-6" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
-      </Button>
+      <SubmitButton pending={pending} pendingLabel="Signing in…">
+        Sign in
+      </SubmitButton>
 
       <p className="mt-5 text-center text-sm text-muted-foreground">
         New to Katalog?{" "}
@@ -159,8 +208,8 @@ export function SignUpForm() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!looksLikeEmail(email)) return void toast.error("Enter your email address.");
-    if (password.length < 8) return void toast.error("Use at least 8 characters for your password.");
+    if (!looksLikeEmail(email)) return void toast.error("Enter your email");
+    if (password.length < 8) return void toast.error("Password: 8+ characters");
     start(async () => {
       const result = await checkSignUpEmail(email);
       if (!result.ok) return void toast.error(result.error);
@@ -172,10 +221,10 @@ export function SignUpForm() {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>New account · 1 of 2</Kicker>
-      <h1 className="mt-2 text-[1.9rem] leading-tight font-bold">Create your account</h1>
+      <h1 className="mt-1.5 text-[1.7rem] leading-tight font-extrabold tracking-tight lg:mt-2 lg:text-[2rem]">Create your account</h1>
       <p className="mt-1.5 text-muted-foreground">Then name your shop and start adding products.</p>
 
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-5 flex flex-col gap-4 lg:mt-7">
         <EmailField value={email} onChange={setEmail} />
         <PasswordField
           value={password}
@@ -185,9 +234,9 @@ export function SignUpForm() {
         />
       </div>
 
-      <Button type="submit" size="touch" className="mt-6" disabled={pending}>
-        {pending ? "Checking…" : "Create account"}
-      </Button>
+      <SubmitButton pending={pending} pendingLabel="Creating account…">
+        Create account
+      </SubmitButton>
 
       <p className="mt-5 text-center text-sm text-muted-foreground">
         Already have an account?{" "}
@@ -226,9 +275,9 @@ export function VerifyEmailForm() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (code.length < 6) return void toast.error("Enter the 6-digit code.");
+    if (code.length < 6) return void toast.error("Enter the 6-digit code");
     if (!email) {
-      toast.error("Start by creating your account.");
+      toast.error("Create an account first");
       return void router.replace("/sign-up");
     }
     start(async () => {
@@ -244,16 +293,16 @@ export function VerifyEmailForm() {
   function resend() {
     setCode("");
     setLeft(RESEND_AFTER);
-    toast("A new code is on its way", { description: "Preview: no email is really sent yet." });
+    toast("New code sent", { description: "Preview: no email sent" });
   }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
       <Kicker>New account · 2 of 2</Kicker>
-      <span className="mt-4 grid size-14 place-items-center rounded-2xl bg-tag text-tag-foreground">
+      <span className="mt-4 grid size-14 place-items-center rounded-2xl bg-secondary text-primary">
         <MailCheck className="size-7" />
       </span>
-      <h1 className="mt-4 text-[1.9rem] leading-tight font-bold">Check your email</h1>
+      <h1 className="mt-4 text-[1.85rem] leading-tight font-extrabold tracking-tight">Check your email</h1>
       <p className="mt-1.5 text-muted-foreground">
         Enter the 6-digit code we sent to
         <span className="block truncate font-semibold text-foreground">{email ?? "your email address"}</span>
@@ -263,9 +312,9 @@ export function VerifyEmailForm() {
         <CodeInput value={code} onChange={setCode} disabled={pending} autoFocus />
       </div>
 
-      <Button type="submit" size="touch" className="mt-6" disabled={pending || code.length < 6}>
-        {pending ? "Verifying…" : "Verify email"}
-      </Button>
+      <SubmitButton pending={pending} disabled={code.length < 6} pendingLabel="Verifying…">
+        Verify email
+      </SubmitButton>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
         {left > 0 ? (

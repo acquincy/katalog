@@ -1,25 +1,49 @@
+import { formatNaira } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { LOGO, type LogoTone } from "@/lib/logo";
 
 /**
- * The pieces that make Katalog look like a catalogue rather than a generic
- * dashboard: the cover, the swing price tag, the rubber stamp, item numbers
- * and the tear line. All plain markup, usable from server or client components.
+ * Katalog's shared visual pieces: the logo, the violet hero, prices, badges and
+ * dividers. All plain markup, usable from server or client components.
+ * (The names come from the earlier printed-catalogue look; IDEA-WP-22-4.)
  */
 
-export function Wordmark({ className }: { className?: string }) {
+/** The app mark: a white K on a violet tile, with a small gold dot like a price-tag hole. */
+export function LogoMark({
+  className,
+  tile = true,
+  tone = "purple",
+}: {
+  className?: string;
+  tile?: boolean;
+  /** purple tile (the app) or black tile (quiet, premium places) */
+  tone?: LogoTone;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 font-heading text-xl font-bold tracking-tight", className)}>
-      <span aria-hidden className="tag-shape relative inline-block h-4 w-6 rounded-r-[3px] bg-tag [--tag-notch:7px]">
-        <span className="absolute top-1/2 left-[7px] size-1 -translate-y-1/2 rounded-full bg-background" />
-      </span>
+    // The three-moon K (lib/logo.ts). Solid fills only, so hidden copies never break it.
+    <svg viewBox="0 0 32 32" aria-hidden className={cn("size-7 shrink-0", className)}>
+      {tile && <rect width="32" height="32" rx="7" fill={LOGO[tone]} />}
+      <g fill={tile ? "white" : "currentColor"} transform={LOGO.transform}>
+        {LOGO.strokes.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+export function Wordmark({ className, tone }: { className?: string; tone?: LogoTone }) {
+  return (
+    <span className={cn("inline-flex items-center gap-2 font-heading text-xl font-extrabold tracking-[-0.04em]", className)}>
+      <LogoMark className="size-[1.4em]" tone={tone} />
       Katalog
     </span>
   );
 }
 
-/** The front of a shop's catalogue, in the colour the seller picked. */
+/** The violet hero behind a shop's name. */
 export function CatalogueCover({
-  kicker = "Catalogue",
+  kicker = null,
   meta,
   name,
   tagline,
@@ -29,7 +53,7 @@ export function CatalogueCover({
   className,
   children,
 }: {
-  /** the small label above the name; pass null to leave it out */
+  /** a small label above the name; null leaves it out */
   kicker?: string | null;
   meta?: string;
   name: string;
@@ -46,78 +70,100 @@ export function CatalogueCover({
   return (
     <section
       className={cn(
-        "relative isolate overflow-hidden rounded-2xl bg-jacket text-jacket-foreground shadow-lg shadow-foreground/15 transition-colors duration-300",
+        "bg-hero relative isolate overflow-hidden rounded-3xl text-jacket-foreground shadow-soft",
         className,
       )}
     >
-      <div aria-hidden className="cover-pattern absolute inset-0 -z-10 opacity-15" />
-      {/* the spine, with its stitching */}
-      <div aria-hidden className="absolute inset-y-0 left-0 w-3.5 border-r border-dashed border-current/35 bg-black/15" />
-      <div className="py-5 pr-5 pl-8">
+      {/* fine rings in the corner, for depth */}
+      <svg aria-hidden className="pointer-events-none absolute -top-16 -right-16 -z-10 size-64 opacity-[0.14]" viewBox="0 0 200 200">
+        {[30, 50, 70, 90].map((r) => (
+          <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="white" strokeWidth="1.2" />
+        ))}
+      </svg>
+      <div className="p-5 sm:p-6">
         {(kicker || meta) && (
-          <div className="mb-2.5 flex items-center justify-between gap-3 font-mono text-[11px] tracking-[0.18em] uppercase opacity-80">
+          <div className="mb-3 flex items-center justify-between gap-3 text-xs font-semibold tracking-wide text-white/75 uppercase">
             <span>{kicker}</span>
             {meta && <span>{meta}</span>}
           </div>
         )}
         <div className="flex items-center gap-3.5">
           {avatar}
-          <Heading
-            className={cn(
-              "min-w-0 font-heading text-[2rem] leading-[1.02] font-bold tracking-tight text-balance break-words",
-              dim && "opacity-45",
-            )}
-          >
-            {name}
-          </Heading>
+          <div className="min-w-0">
+            <Heading
+              className={cn(
+                "text-[1.65rem] leading-[1.1] font-extrabold tracking-tight text-balance break-words sm:text-3xl",
+                dim && "opacity-50",
+              )}
+            >
+              {name}
+            </Heading>
+            {tagline && <p className="mt-1 text-sm leading-snug text-white/80">{tagline}</p>}
+          </div>
         </div>
-        {tagline && <p className="mt-2 text-sm leading-snug opacity-85">{tagline}</p>}
-        {children && <div className="mt-4">{children}</div>}
+        {children && <div className="mt-5">{children}</div>}
       </div>
     </section>
   );
 }
 
-/** A marigold swing tag. Prices always wear one. */
+/** A price, set bold. Pass the old price as `was` to show it struck through. */
 export function PriceTag({
   children,
+  was,
   size = "md",
   className,
 }: {
   children: React.ReactNode;
+  /** the former price in kobo, shown struck through when higher */
+  was?: number | null;
   size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  return (
+    <span className={cn("inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5", className)}>
+      <span
+        className={cn(
+          "font-extrabold tracking-tight whitespace-nowrap text-foreground tabular-nums",
+          size === "sm" && "text-sm",
+          size === "md" && "text-base",
+          size === "lg" && "text-[1.75rem] leading-tight",
+        )}
+      >
+        {children}
+      </span>
+      {was != null && was > 0 && (
+        <s
+          className={cn(
+            "font-medium whitespace-nowrap text-muted-foreground tabular-nums",
+            size === "lg" ? "text-base" : "text-xs",
+          )}
+        >
+          {formatNaira(was)}
+        </s>
+      )}
+    </span>
+  );
+}
+
+/** A small rose pill for "Sold out", "-20%" and other things that need a look. */
+export function Stamp({
+  children,
+  tone = "alert",
+  className,
+}: {
+  children: React.ReactNode;
+  tone?: "alert" | "dark" | "light" | "brand";
   className?: string;
 }) {
   return (
     <span
       className={cn(
-        "tag-shape relative inline-flex shrink-0 items-center rounded-r-md bg-tag font-heading font-bold whitespace-nowrap text-tag-foreground tabular-nums",
-        size === "sm" && "h-6 pr-2 pl-[18px] text-sm [--tag-notch:8px]",
-        size === "md" && "h-8 pr-2.5 pl-[22px] text-[1.05rem]",
-        size === "lg" && "h-12 pr-4 pl-9 text-[1.7rem] [--tag-notch:15px]",
-        className,
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-1/2 -translate-y-1/2 rounded-full bg-background",
-          size === "sm" && "left-2 size-1",
-          size === "md" && "left-2.5 size-1.5",
-          size === "lg" && "left-4 size-2",
-        )}
-      />
-      {children}
-    </span>
-  );
-}
-
-/** A rubber stamp, pressed on at a slight angle. */
-export function Stamp({ children, className }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-block -rotate-6 rounded-md border-2 border-stamp bg-card/90 px-2 py-0.5 font-mono text-[11px] leading-4 font-bold tracking-[0.14em] whitespace-nowrap text-stamp uppercase",
+        "inline-flex h-6 items-center rounded-lg px-2.5 text-[11px] leading-none font-bold tracking-wide whitespace-nowrap uppercase",
+        tone === "alert" && "bg-stamp text-white",
+        tone === "dark" && "bg-foreground/80 text-white backdrop-blur",
+        tone === "light" && "bg-white/90 text-foreground shadow-sm backdrop-blur",
+        tone === "brand" && "bg-primary text-primary-foreground",
         className,
       )}
     >
@@ -126,22 +172,16 @@ export function Stamp({ children, className }: { children: React.ReactNode; clas
   );
 }
 
-/** "No. 07" - the product's place in the catalogue, from its code (P7). */
+/** "#07" - the product's number, from its code (P7). Customers quote it in chat. */
 export function ItemNo({ code, className }: { code: string; className?: string }) {
   return (
-    <span className={cn("font-mono text-[11px] tracking-wider text-muted-foreground uppercase", className)}>
-      No. {code.replace(/^P/i, "").padStart(2, "0")}
+    <span className={cn("text-[11px] font-semibold tracking-wide text-muted-foreground tabular-nums", className)}>
+      #{code.replace(/^P/i, "").padStart(2, "0")}
     </span>
   );
 }
 
-/** A perforation across a card, with the two punched notches at its ends. */
+/** A dashed divider across a card. */
 export function TearLine({ className }: { className?: string }) {
-  return (
-    <div aria-hidden className={cn("relative h-px", className)}>
-      <div className="absolute inset-x-3 top-0 border-t-2 border-dotted border-border" />
-      <span className="absolute top-1/2 -left-2 size-4 -translate-y-1/2 rounded-full bg-background shadow-[inset_-1px_0_0_0_var(--border)]" />
-      <span className="absolute top-1/2 -right-2 size-4 -translate-y-1/2 rounded-full bg-background shadow-[inset_1px_0_0_0_var(--border)]" />
-    </div>
-  );
+  return <div aria-hidden className={cn("mx-4 border-t border-dashed border-border", className)} />;
 }

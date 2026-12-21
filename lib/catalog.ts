@@ -23,6 +23,69 @@ export function priceLabel(product: Product): string {
   return hasPriceRange(product) ? `From ${price}` : price;
 }
 
+/** The struck-through former price, when it is really higher than today's. */
+export function wasPrice(product: Product): number | null {
+  const was = product.compare_at_kobo ?? null;
+  return was !== null && was > lowestPrice(product) ? was : null;
+}
+
+/** Whole-number percent off, e.g. 20 for ₦40,000 → ₦32,000. null when not on sale. */
+export function percentOff(product: Product): number | null {
+  const was = wasPrice(product);
+  if (was === null) return null;
+  const pct = Math.floor(((was - lowestPrice(product)) * 100) / was);
+  return pct >= 1 ? pct : null;
+}
+
+export function categoryOf(product: Product): string {
+  return (product.category ?? "").trim();
+}
+
+/** The shop's categories in first-seen order, with how many products each holds. */
+export function categoriesOf(products: Product[]): { name: string; count: number }[] {
+  const counts = new Map<string, { name: string; count: number }>();
+  for (const p of products) {
+    const name = categoryOf(p);
+    if (!name) continue;
+    const key = name.toLowerCase();
+    const entry = counts.get(key);
+    if (entry) entry.count += 1;
+    else counts.set(key, { name, count: 1 });
+  }
+  return [...counts.values()];
+}
+
+/** Added in the last 7 days, so the shop can flag it as new. `now` keeps this pure. */
+/**
+ * The shop's sections in the seller's order, each with its products: first the
+ * ones the seller made (even empty ones), then any category only a product
+ * names. Matching ignores case. Products with no section are left out.
+ */
+export function sectionsOf(shop: Pick<Shop, "sections">, products: Product[]): { name: string; products: Product[] }[] {
+  const out: { name: string; products: Product[] }[] = [];
+  const byKey = new Map<string, { name: string; products: Product[] }>();
+  const add = (name: string) => {
+    const key = name.toLowerCase();
+    let entry = byKey.get(key);
+    if (!entry) {
+      entry = { name, products: [] };
+      byKey.set(key, entry);
+      out.push(entry);
+    }
+    return entry;
+  };
+  for (const name of shop.sections ?? []) if (name.trim()) add(name.trim());
+  for (const p of products) {
+    const name = categoryOf(p);
+    if (name) add(name).products.push(p);
+  }
+  return out;
+}
+
+export function isNew(product: Product, now: number): boolean {
+  return now - Date.parse(product.created_at) < 7 * 24 * 60 * 60 * 1000;
+}
+
 /** null = not counted, so always available. */
 export function stockOf(product: Product, variantId: string | null): number | null {
   if (product.variants.length === 0) return product.stock;
@@ -64,12 +127,15 @@ export function productPath(shop: Pick<Shop, "slug">, product: Pick<Product, "co
 }
 
 export function mediaPath(name: string): string {
+  // sample-<key>.png are the drawn dummy photos of the sample products
+  if (name.startsWith("sample-")) return `/sample-photo/${name}`;
   return `/media/${name}`;
 }
 
 /** The text a seller posts next to a product photo. */
 export function productCaption(product: Product, url: string): string {
-  const lines = [`${product.name} - ${priceLabel(product)}`];
+  const was = wasPrice(product);
+  const lines = [`${product.name} - ${priceLabel(product)}${was ? ` (was ${formatNaira(was)})` : ""}`];
   if (product.description.trim()) lines.push(product.description.trim());
   if (product.variants.length > 0) {
     lines.push(`Available in: ${product.variants.map((v) => v.name).join(", ")}`);
@@ -93,6 +159,14 @@ export function slugify(input: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
+}
+
+/** The rules for a username (the shop's slug): returns what is wrong, or null. */
+export function usernameProblem(username: string): string | null {
+  if (username.length < 3) return "3 characters min";
+  if (username.length > 30) return "30 characters max";
+  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(username)) return "Letters, numbers, dashes";
+  return null;
 }
 
 /** "Amaka Styles" → "AMK" */
@@ -130,6 +204,8 @@ export type ShareTarget = {
   title: string;
   url: string;
   caption: string;
+  /** the shop's username, shown in place of the link: "@amaka-styles" */
+  handle: string;
   /** file name under /media, when there is a photo to post with it */
   image: string | null;
 };
@@ -140,11 +216,12 @@ export function productShareTarget(shop: Shop, product: Product, origin: string)
     title: product.name,
     url,
     caption: productCaption(product, url),
+    handle: `@${shop.slug}`,
     image: product.images[0] ?? null,
   };
 }
 
 export function shopShareTarget(shop: Shop, origin: string): ShareTarget {
   const url = `${origin}${shopPath(shop)}`;
-  return { title: shop.name, url, caption: shopCaption(shop, url), image: null };
+  return { title: shop.name, url, caption: shopCaption(shop, url), handle: `@${shop.slug}`, image: null };
 }
