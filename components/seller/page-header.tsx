@@ -18,13 +18,13 @@ export function PageHeader({
         <Link
           href={back}
           aria-label="Back"
-          className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted"
+          className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full text-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <ChevronLeft className="size-6" />
+          <ChevronLeft className="size-6" strokeWidth={2.4} />
         </Link>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[1.6rem] leading-tight font-extrabold tracking-tight md:text-3xl">{title}</h1>
+        <h1 className="truncate text-lg leading-tight font-extrabold tracking-[-0.03em] md:text-2xl">{title}</h1>
         {subtitle && <p className="truncate text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {action}
@@ -36,7 +36,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="grid gap-3 lg:grid-cols-2" aria-busy="true" aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-28 animate-pulse rounded-3xl bg-muted" />
+        <div key={i} className="h-28 animate-pulse rounded-xl bg-muted" />
       ))}
     </div>
   );

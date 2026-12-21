@@ -1,23 +1,24 @@
 "use client";
 
-import { Package, Send } from "lucide-react";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export type HomeTab = "products" | "share";
 
 /**
- * The two tabs under the shop header. Both panels stay mounted, so switching
- * is instant; the address follows along (?tab=share) for refresh and back.
+ * The two tabs under the shop card, as two pills: the one in view is ink, the
+ * other white with the ink outline. On Products a violet Add pill sits at the
+ * far end of the row. Both panels stay mounted, so switching is instant; the
+ * address follows along (?tab=share). GATE: IDEA-WP-22-5
  */
 export function HomeTabs({
   initial,
-  count,
   products,
   share,
 }: {
   initial: HomeTab;
-  count: number;
   products: React.ReactNode;
   share: React.ReactNode;
 }) {
@@ -29,23 +30,14 @@ export function HomeTabs({
   }
 
   const tabs = [
-    { id: "products" as const, label: "Products", icon: Package, badge: count },
-    { id: "share" as const, label: "Share", icon: Send, badge: null },
+    { id: "products" as const, label: "Products" },
+    { id: "share" as const, label: "Share" },
   ];
 
   return (
     <>
-      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 bg-background/85 px-4 py-3 backdrop-blur-xl sm:-mx-5 sm:px-5 md:-mx-8 md:px-8">
-        <div
-          role="tablist"
-          aria-label="Your shop"
-          className="relative mx-auto grid max-w-md grid-cols-2 rounded-lg bg-card p-1.5 shadow-soft ring-1 ring-foreground/5"
-        >
-          <span
-            aria-hidden
-            className="absolute inset-y-1.5 left-1.5 w-[calc(50%-0.375rem)] rounded-lg bg-ink-sheen transition-transform duration-300 ease-out"
-            style={{ transform: tab === "share" ? "translateX(100%)" : undefined }}
-          />
+      <div className="flex min-h-11 items-center justify-between gap-3 pt-4 pb-3.5">
+        <div role="tablist" aria-label="Your shop" className="flex shrink-0 gap-1.5">
           {tabs.map((t) => {
             const active = tab === t.id;
             return (
@@ -58,32 +50,31 @@ export function HomeTabs({
                 aria-controls={`panel-${t.id}`}
                 onClick={() => pick(t.id)}
                 className={cn(
-                  "relative z-10 flex h-12 items-center justify-center gap-2 rounded-lg text-[15px] font-bold transition-colors duration-300",
-                  active ? "text-white" : "text-muted-foreground hover:text-foreground",
+                  // 38px pills with a 44px tap area
+                  "relative h-[38px] rounded-full px-3.5 text-sm font-semibold outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-[3px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95",
+                  active ? "bg-ink text-white" : "ink-line bg-card text-ink hover:bg-secondary",
                 )}
               >
-                <t.icon className={cn("size-5 transition-transform duration-300", active && t.id === "share" && "-rotate-12")} />
                 {t.label}
-                {t.badge !== null && (
-                  <span
-                    className={cn(
-                      "min-w-6 rounded-full px-1.5 text-xs leading-5 tabular-nums transition-colors",
-                      active ? "bg-primary text-white" : "bg-metal text-foreground/70",
-                    )}
-                  >
-                    {t.badge}
-                  </span>
-                )}
               </button>
             );
           })}
         </div>
+        {tab === "products" && (
+          <Link
+            href="/products/new"
+            className="mr-[3px] inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary pr-4 pl-3 text-sm font-semibold text-white outline-none transition-transform hover:bg-primary/92 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95"
+          >
+            <Plus aria-hidden className="size-[18px]" strokeWidth={2.4} />
+            Add
+          </Link>
+        )}
       </div>
 
-      <div role="tabpanel" id="panel-products" aria-labelledby="tab-products" hidden={tab !== "products"} className="pt-2">
+      <div role="tabpanel" id="panel-products" aria-labelledby="tab-products" hidden={tab !== "products"}>
         {products}
       </div>
-      <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"} className="pt-2">
+      <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"}>
         {share}
       </div>
     </>

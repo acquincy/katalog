@@ -13,6 +13,8 @@ export type Shop = {
   /** E.164 without the plus */
   phone: string;
   tagline: string;
+  /** where the seller is, in their words: "Lekki, Lagos". GATE: IDEA-WP-22-4 */
+  location?: string;
   /** profile photo customers see on the shop: a file under the uploads folder */
   logo?: string | null;
   /**

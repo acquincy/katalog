@@ -35,7 +35,7 @@ export function ShareLink({
         if ((err as Error).name === "AbortError") return;
       }
     }
-    if (await copyText(url)) toast.success("Link copied");
+    if (await copyText(url)) toast.copied("Link copied");
     else toast.error("Couldn’t copy");
   }
 
@@ -45,11 +45,11 @@ export function ShareLink({
       onClick={share}
       aria-label={iconOnly ? label : undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-semibold outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95",
+        "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
         className,
       )}
     >
-      <Share2 className="size-[1.1em]" />
+      <Share2 aria-hidden className="size-4" strokeWidth={2.2} />
       {!iconOnly && label}
     </button>
   );

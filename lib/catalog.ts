@@ -225,3 +225,10 @@ export function shopShareTarget(shop: Shop, origin: string): ShareTarget {
   const url = `${origin}${shopPath(shop)}`;
   return { title: shop.name, url, caption: shopCaption(shop, url), handle: `@${shop.slug}`, image: null };
 }
+
+/** The most words a description may hold. */
+export const MAX_DESCRIPTION_WORDS = 50;
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}

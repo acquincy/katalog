@@ -15,7 +15,7 @@ export default function WelcomePage() {
         fallback={
           <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
             <Skeleton className="h-7 w-28" />
-            <Skeleton className="h-40 rounded-2xl" />
+            <Skeleton className="h-40 rounded-xl" />
             <Skeleton className="h-9 w-3/4" />
             <Skeleton className="h-14 rounded-xl" />
           </div>

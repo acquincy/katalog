@@ -7,10 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Inter for reading (tall x-height, tabular figures, ₦); Bricolage Grotesque for titles and the name */
-  --font-sans: var(--font-inter);
+  /* Sticker (IDEA-WP-22-5): Space Grotesk for text, Unbounded for titles and the name */
+  --font-sans: var(--font-text);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-display);
+  --color-lavender: var(--lavender);
+  --color-grape: var(--grape);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-silver: var(--silver);
@@ -65,88 +67,138 @@
 }
 
 /*
- * Katalog's look (IDEA-WP-22-4): black, purple and silver. Ink black for
- * navigation and the controls you keep touching, one confident purple for the
- * main action, silver greys for surfaces and quiet buttons, rose for sales.
- * Green is kept for WhatsApp and "done" only.
+ * Katalog's look, the "Sticker" direction (IDEA-WP-22-5): a pale violet ground,
+ * ink black outlines, one violet for the main action, lavender for stickers and
+ * quiet fills. Cards are white with an ink outline and a hard offset shadow.
+ * No green anywhere, not even for WhatsApp: "success" and "whatsapp" are violet.
  * Token names (tag, stamp, jacket) are kept so every screen picks the palette up.
  */
 :root {
-  --background: oklch(0.975 0.003 286);
-  --foreground: oklch(0.18 0.012 286);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.012 286);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.012 286);
-  --primary: oklch(0.49 0.215 287);
-  --primary-foreground: oklch(0.99 0.005 293);
-  --secondary: oklch(0.948 0.005 286);
-  --secondary-foreground: oklch(0.22 0.012 286);
-  --muted: oklch(0.955 0.004 286);
-  --muted-foreground: oklch(0.52 0.012 286);
-  --accent: oklch(0.948 0.005 286);
-  --accent-foreground: oklch(0.22 0.012 286);
-  --destructive: oklch(0.58 0.21 22);
+  --background: #f3f0ff;
+  --foreground: #0b0b10;
+  --card: #ffffff;
+  --card-foreground: #0b0b10;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b10;
+  --primary: #5b34d9;
+  --primary-foreground: #ffffff;
+  --secondary: #e2dbff;
+  --secondary-foreground: #0b0b10;
+  --muted: #e9e4fb;
+  --muted-foreground: #4a4468;
+  --accent: #e2dbff;
+  --accent-foreground: #0b0b10;
+  --destructive: #b3261e;
   /* "tag" is the accent fill: the Add button, step numbers, highlights */
-  --tag: oklch(0.49 0.215 287);
-  --tag-foreground: oklch(0.99 0.005 293);
-  /* "stamp" is the alert colour: sold out, low stock, money off */
-  --stamp: oklch(0.6 0.2 12);
-  --sale: oklch(0.6 0.2 12);
-  --success: oklch(0.56 0.14 155);
-  --warning: oklch(0.95 0.06 85);
-  --warning-foreground: oklch(0.42 0.1 65);
-  --whatsapp: oklch(0.64 0.17 150);
-  --border: oklch(0.915 0.005 286);
-  --input: oklch(0.88 0.007 286);
-  --ring: oklch(0.6 0.19 287);
+  --tag: #5b34d9;
+  --tag-foreground: #ffffff;
+  /* "stamp" is the alert colour: errors and warnings */
+  --stamp: #b3261e;
+  --sale: #b3261e;
+  --success: #5b34d9;
+  --warning: #e2dbff;
+  --warning-foreground: #0b0b10;
+  --whatsapp: #5b34d9;
+  --lavender: #cdbfff;
+  --grape: #e2dbff;
+  --border: #cdbfff;
+  --input: #0b0b10;
+  --ring: #5b34d9;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.5rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.2 0.035 287);
-  --sidebar-primary: oklch(0.49 0.215 287);
-  --sidebar-primary-foreground: oklch(0.99 0.005 293);
-  --sidebar-accent: oklch(0.955 0.024 293);
-  --sidebar-accent-foreground: oklch(0.4 0.18 287);
-  --sidebar-border: oklch(0.915 0.005 286);
-  --sidebar-ring: oklch(0.6 0.19 287);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0b0b10;
+  --sidebar-primary: #5b34d9;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e2dbff;
+  --sidebar-accent-foreground: #0b0b10;
+  --sidebar-border: #cdbfff;
+  --sidebar-ring: #5b34d9;
 }
 
-/* Ink is the black of the mark; silver is the metal grey of quiet buttons. */
+/* Ink is the black of every outline; "silver" is now plain white for quiet buttons. */
 :root {
-  --ink: oklch(0.16 0.01 285);
-  --ink-foreground: oklch(0.99 0 0);
-  --silver: oklch(0.925 0.005 286);
-  --silver-foreground: oklch(0.2 0.012 286);
+  --ink: #0b0b10;
+  --ink-foreground: #ffffff;
+  --silver: #ffffff;
+  --silver-foreground: #0b0b10;
 }
 
-/* Brushed silver: a soft top-to-bottom sheen for quiet buttons and chips. */
+/* A quiet button or chip: white with an ink outline. */
 @utility bg-metal {
-  background-color: var(--silver);
-  background-image: linear-gradient(180deg, oklch(0.99 0.001 286) 0%, oklch(0.935 0.004 286) 100%);
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* The ink outline on its own, for anything that needs the Sticker edge. */
+@utility ink-line {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+/* A sticker card: an ink outline and a hard shadow down and to the right. */
+@utility sticker {
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.9),
-    inset 0 0 0 1px oklch(0.2 0.01 286 / 0.07),
-    0 1px 2px oklch(0.2 0.01 286 / 0.05);
+    0 0 0 1.5px var(--ink),
+    3px 3px 0 1.5px var(--ink);
+}
+
+/* Tone-on-tone checker for violet blocks: the shop card and the sign-in band. */
+@utility checker {
+  background-color: #5b34d9;
+  background-image: conic-gradient(#5230c8 25%, transparent 0 50%, #5230c8 0 75%, transparent 0);
+  background-size: 40px 40px;
 }
 
 /* Ink: black with a faint lift at the top, so it reads as a surface, not a hole. */
+/* The one translucent surface for anything pinned over scrolling content: a light
+   tint of the page with what is beneath blurred through it, and no edge line. */
+@utility glass {
+  background-color: color-mix(in oklab, var(--background) 38%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+}
+/* Glass as a backing layer for a pinned bar: put <span class="glass-fade" /> first inside
+   a sticky/fixed bar that has a z-index. It melts away below the bar instead of ending in a line. */
+@utility glass-fade {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  bottom: -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in oklab, var(--background) 38%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 1rem), transparent);
+}
+/* The same, for a bar pinned to the bottom: it melts away above the bar. */
+@utility glass-fade-up {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  top: -1rem;
+  z-index: -1;
+  pointer-events: none;
+  background-color: color-mix(in oklab, var(--background) 38%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-mask-image: linear-gradient(to top, black calc(100% - 1rem), transparent);
+  mask-image: linear-gradient(to top, black calc(100% - 1rem), transparent);
+}
+
 @utility bg-ink-sheen {
   background-color: var(--ink);
-  background-image: linear-gradient(180deg, oklch(0.27 0.012 285) 0%, oklch(0.16 0.01 285) 55%);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.12),
-    0 4px 12px -6px oklch(0.16 0.01 285 / 0.35);
 }
 
 /* The hero colour behind a shop's name: deep violet, the same for every shop. */
 :root {
-  --cover: oklch(0.36 0.17 287);
-  --cover-foreground: oklch(0.99 0.005 293);
+  --cover: #5b34d9;
+  --cover-foreground: #ffffff;
 }
 
 @layer base {
@@ -160,13 +212,17 @@
   }
   body {
     @apply bg-background text-foreground;
-    /* Inter's tailed l, so l, I and 1 never get confused */
-    font-feature-settings: "cv05";
   }
   h1,
   h2,
   h3 {
     @apply font-heading tracking-tight;
+  }
+  /* The typing cursor: purple and easy to spot, blinking in whichever field is ready to be filled. */
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--primary);
   }
   /* Inputs at 16px or more, so iPhones never zoom in when a field is tapped. */
   input,
@@ -178,17 +234,16 @@
 
 /* The violet hero: a soft glow in one corner and fine rings in the other. */
 @utility bg-hero {
-  background-color: var(--cover);
-  background-image:
-    radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.2 300 / 0.55) 0%, transparent 55%),
-    radial-gradient(90% 80% at 0% 100%, oklch(0.3 0.15 280 / 0.9) 0%, transparent 60%);
+  background-color: #5b34d9;
+  background-image: conic-gradient(#5230c8 25%, transparent 0 50%, #5230c8 0 75%, transparent 0);
+  background-size: 40px 40px;
 }
 
-/* Lift for cards that float: two soft shadows, tinted violet. */
+/* Cards: the Sticker edge (ink outline, hard offset shadow). Kept under the old name so every card picks it up. */
 @utility shadow-soft {
   box-shadow:
-    0 1px 2px oklch(0.3 0.08 287 / 0.035),
-    0 6px 18px -10px oklch(0.3 0.08 287 / 0.08);
+    0 0 0 1.5px var(--ink),
+    3px 3px 0 1.5px var(--ink);
 }
 
 @utility pt-safe {

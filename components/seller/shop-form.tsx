@@ -14,7 +14,7 @@ import { slugify } from "@/lib/catalog";
 import type { Shop } from "@/lib/types";
 import { usePickedPhoto } from "@/lib/use-picked-photo";
 
-/** Shop settings: the cover customers see, edited in place. */
+/** Shop settings: the shop card customers see, edited in place. GATE: IDEA-WP-22-5 (Sticker look) */
 export function ShopForm({ shop }: { shop: Shop }) {
   const [pending, start] = useTransition();
   const [name, setName] = useState(shop.name);
@@ -23,6 +23,7 @@ export function ShopForm({ shop }: { shop: Shop }) {
   );
   const [slug, setSlug] = useState(shop.slug);
   const [tagline, setTagline] = useState(shop.tagline);
+  const [location, setLocation] = useState(shop.location ?? "");
   const { file: logo, preview: logoPreview, pick: setLogo } = usePickedPhoto();
   const [removeLogo, setRemoveLogo] = useState(false);
 
@@ -35,12 +36,12 @@ export function ShopForm({ shop }: { shop: Shop }) {
     form.set("phone", phone);
     form.set("slug", slug);
     form.set("tagline", tagline);
+    form.set("location", location.trim());
     if (logo) form.set("logo", logo);
     if (removeLogo) form.set("remove_logo", "on");
     start(async () => {
       const result = await updateShop(form);
       if (!result.ok) return void toast.error(result.error);
-      toast.success("Saved");
       setLogo(null);
       setRemoveLogo(false);
     });
@@ -59,17 +60,20 @@ export function ShopForm({ shop }: { shop: Shop }) {
             <ShopAvatar
               shop={removeLogo ? { name } : { name, logo: shop.logo }}
               src={logoPreview}
-              className="size-14 bg-jacket-foreground/15 text-lg ring-2 ring-jacket-foreground/30"
+              className="size-[50px] text-base"
             />
           }
         >
-          <p className="text-xs font-semibold break-all opacity-80">@{link || "your-shop"}</p>
+          <p className="text-xs font-semibold break-words text-white/90">
+            @{link || "your-shop"}
+            {location.trim() && ` · ${location.trim()}`}
+          </p>
         </CatalogueCover>
       </div>
 
       <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Profile photo</span>
+          <span className="text-sm font-semibold">Profile photo</span>
           <LogoPicker
             shop={{ name, logo: shop.logo }}
             preview={logoPreview}
@@ -108,6 +112,18 @@ export function ShopForm({ shop }: { shop: Shop }) {
         </div>
 
         <div className="flex flex-col gap-1.5">
+          <Label htmlFor="shop-location">Location</Label>
+          <Input
+            id="shop-location"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Lekki, Lagos"
+            maxLength={60}
+            autoComplete="address-level2"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor="shop-phone">WhatsApp number</Label>
           <Input
             id="shop-phone"
@@ -123,26 +139,26 @@ export function ShopForm({ shop }: { shop: Shop }) {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="shop-slug">Username</Label>
           <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-semibold text-muted-foreground">@</span>
-          <Input
-            id="shop-slug"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
-            maxLength={30}
-            required
-            autoCapitalize="none"
-            autoCorrect="off"
-            className="ps-8! font-semibold"
-          />
+            <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-bold text-primary">@</span>
+            <Input
+              id="shop-slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
+              maxLength={30}
+              required
+              autoCapitalize="none"
+              autoCorrect="off"
+              className="ps-8"
+            />
           </div>
           {link !== shop.slug && (
-            <p className="text-xs font-medium text-stamp">
+            <p className="text-[13px] font-medium text-destructive">
               Links you already shared stop working if you change this.
             </p>
           )}
         </div>
 
-        <Button type="submit" size="touch" disabled={pending}>
+        <Button type="submit" size="touch" className="w-full" disabled={pending}>
           {pending ? "Saving…" : "Save"}
         </Button>
       </div>

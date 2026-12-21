@@ -48,8 +48,10 @@ category, no former price) do not match that ask.
    products and photo-less demo products.
 8. Look and voice: black (ink), purple and silver; navigation and repeat controls in black, the main action in
    purple, quiet buttons in brushed silver. Every notification is one short black popup in the middle of the
-   screen (`components/notice.tsx`), confirm dialogs match it. Fonts: Inter for text, Bricolage Grotesque for
-   titles and the Katalog name (both carry ₦; chosen with Google Fonts' beginner guide).
+   screen (`components/notice.tsx`), confirm dialogs match it. Fonts: Bricolage Grotesque for everything - text,
+   titles and the Katalog name (carries ₦). Founder asked on 2026-12-21 to drop Inter and use it everywhere.
+   Shops also carry an optional `location` (free text, 60 chars max, e.g. "Lekki, Lagos"), asked in setup and
+   editable in settings; the seller's name card shows it by a pin (founder, 2026-12-21).
 
 ## Impact on spec
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Plus, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "@/components/notice";
 import { saveSections } from "@/app/actions";
 import { ProductImage } from "@/components/product-image";
-import { Button } from "@/components/ui/button";
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { categoryOf, sectionsOf } from "@/lib/catalog";
 import type { Product, Shop } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -23,14 +23,15 @@ function initial(shop: Shop, products: Product[]) {
     const name = categoryOf(p).toLowerCase();
     assign[p.id] = rows.find((r) => r.name.toLowerCase() === name)?.key ?? "";
   }
-  return { rows, assign, open: rows[0]?.key ?? null };
+  return { rows, assign };
 }
 
 /**
- * Make sections, put them in order and fill them with products. Nothing is
- * saved until Save, so the seller can try things out.
+ * The Sections popup: a plain list of section names, in the order they were
+ * added, each with a delete and a plus. The plus shows the products not in that section yet;
+ * a tap puts one in. There is no Save: closing updates the shop.
  */
-export function SectionsDrawer({
+export function SectionsPopup({
   open,
   onOpenChange,
   shop,
@@ -41,189 +42,216 @@ export function SectionsDrawer({
   shop: Shop;
   products: Product[];
 }) {
-  return (
-    <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
-      <DrawerContent className="mx-auto max-h-[92dvh] max-w-lg">
-        {/* mounted fresh on every open, so it starts from what is saved */}
-        {open && <SectionsEditor shop={shop} products={products} onDone={() => onOpenChange(false)} />}
-      </DrawerContent>
-    </Drawer>
-  );
+  // mounted fresh on every open, so it starts from what is saved
+  return open ? <SectionsList shop={shop} products={products} onClose={() => onOpenChange(false)} /> : null;
 }
 
-function SectionsEditor({ shop, products, onDone }: { shop: Shop; products: Product[]; onDone: () => void }) {
+function SectionsList({ shop, products, onClose }: { shop: Shop; products: Product[]; onClose: () => void }) {
   const [state] = useState(() => initial(shop, products));
   const [rows, setRows] = useState<Row[]>(state.rows);
   const [assign, setAssign] = useState<Record<string, string>>(state.assign);
-  const [expanded, setExpanded] = useState<string | null>(state.open);
-  const [draft, setDraft] = useState("");
+  /** the section whose plus is open, showing products to add */
+  const [picking, setPicking] = useState<string | null>(null);
+  /** null until the floating plus is tapped */
+  const [draft, setDraft] = useState<string | null>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [dirty, setDirty] = useState(false);
   const [pending, start] = useTransition();
 
   function add() {
-    const name = draft.replace(/\s+/g, " ").trim();
-    if (!name) return;
+    const name = (draft ?? "").replace(/\s+/g, " ").trim();
+    if (!name) return setDraft(null);
     if (rows.some((r) => r.name.toLowerCase() === name.toLowerCase())) return void toast.error("Already added");
     const row = { key: newKey(), name: name.slice(0, 30) };
     setRows((r) => [...r, row]);
-    setExpanded(row.key);
-    setDraft("");
+    setPicking(row.key);
+    setDraft(null);
+    setDirty(true);
   }
 
-  function move(index: number, by: number) {
-    setRows((r) => {
-      const next = [...r];
-      const [row] = next.splice(index, 1);
-      next.splice(index + by, 0, row);
-      return next;
-    });
-  }
+  // Android can hide the keyboard without the field losing focus: watch the screen grow back instead.
+  const naming = draft !== null;
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!naming || !view) return;
+    let smallest = view.height;
+    const onResize = () => {
+      smallest = Math.min(smallest, view.height);
+      if (view.height - smallest > 120) nameInput.current?.blur();
+    };
+    view.addEventListener("resize", onResize);
+    return () => view.removeEventListener("resize", onResize);
+  }, [naming]);
 
+  /** The section goes; its products stay in the shop, in no section. */
   function drop(key: string) {
     setRows((r) => r.filter((row) => row.key !== key));
     setAssign((a) => Object.fromEntries(Object.entries(a).map(([id, k]) => [id, k === key ? "" : k])));
+    if (picking === key) setPicking(null);
+    setDirty(true);
   }
 
-  function save() {
-    const names = rows.map((r) => r.name.trim()).filter(Boolean);
-    const byKey = new Map(rows.map((r) => [r.key, r.name.trim()]));
+  /** Closing is saving: the shop is updated with whatever changed, then the popup goes. */
+  function close() {
+    if (pending) return;
+    if (!dirty) return onClose();
+    const names = rows.map((r) => r.name);
+    const byKey = new Map(rows.map((r) => [r.key, r.name]));
     const out = Object.fromEntries(Object.entries(assign).map(([id, key]) => [id, byKey.get(key) ?? ""]));
     start(async () => {
       const result = await saveSections(names, out);
       if (!result.ok) return void toast.error(result.error);
-      toast.success("Saved");
-      onDone();
+      onClose();
     });
   }
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <DrawerHeader className="pb-2">
-        <DrawerTitle className="text-xl font-extrabold">Sections</DrawerTitle>
-      </DrawerHeader>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add();
-          }}
+    <Dialog open onOpenChange={(next) => !next && close()}>
+      <DialogContent showCloseButton={false} className="flex max-h-[80dvh] flex-col gap-0 rounded-2xl p-0 sm:max-w-sm">
+        <DialogTitle className="sr-only">Sections</DialogTitle>
+        {/* the close button floats above the list, at its top right corner */}
+        <button
+          type="button"
+          onClick={close}
+          disabled={pending}
+          aria-label="Close and update sections"
+          className="absolute -top-12 right-0 grid size-10 place-items-center rounded-full bg-card text-foreground shadow-soft transition-transform active:scale-95 disabled:opacity-60"
         >
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            maxLength={30}
-            placeholder="New section, e.g. Shoes"
-            aria-label="New section name"
-            className="h-12 min-w-0 flex-1 rounded-2xl bg-secondary/70 px-4 text-base outline-none placeholder:text-muted-foreground focus-visible:bg-card focus-visible:ring-2 focus-visible:ring-primary"
-          />
-          <Button type="submit" size="touch-sm" className="h-12 rounded-2xl px-4" disabled={!draft.trim()}>
-            <Plus /> Add
-          </Button>
-        </form>
+          <X className="size-4" />
+        </button>
 
-        {rows.length === 0 && (
-          <p className="py-10 text-center text-sm text-muted-foreground">Dresses, Shoes, New in…</p>
+        {/* floating above the list on the left: the name of the popup, then the plus that starts a new section */}
+        <div className="absolute -top-12 left-0 flex h-10 items-center gap-2.5 rounded-full bg-card pr-1 pl-4 shadow-soft">
+          <span className="text-sm font-extrabold tracking-tight">Sections</span>
+          <button
+            type="button"
+            onClick={() => {
+              // put the bar on screen and focus it inside this same tap, so the phone keyboard comes straight up
+              flushSync(() => setDraft(""));
+              nameInput.current?.focus();
+            }}
+            aria-label="New section"
+            className="grid size-8 place-items-center rounded-full bg-primary text-white shadow-[0_4px_12px_-4px_rgb(91_52_217/0.6)] transition-transform active:scale-90"
+          >
+            <Plus className="size-[18px]" strokeWidth={3} />
+          </button>
+        </div>
+
+        {/* the plus: everything else blurs, and one bar asks for the name with the keyboard up */}
+        {draft !== null && (
+          <>
+            <button
+              type="button"
+              aria-label="Cancel new section"
+              tabIndex={-1}
+              onClick={() => setDraft(null)}
+              className="absolute -inset-[100vmax] z-10 cursor-default bg-[#0b0b10]/30 backdrop-blur-sm animate-in fade-in duration-150"
+            />
+            <form
+              className="absolute inset-x-0 -top-14 z-20 flex h-12 items-center gap-2 rounded-full bg-card pr-1.5 pl-5 shadow-soft ring-2 ring-primary animate-in fade-in zoom-in-95 duration-150"
+              onSubmit={(e) => {
+                e.preventDefault();
+                add();
+              }}
+            >
+              <input
+                ref={nameInput}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  e.stopPropagation();
+                  setDraft(null);
+                }}
+                // the keyboard going away takes the bar with it (a typed name is kept)
+                onBlur={add}
+                maxLength={30}
+                enterKeyHint="done"
+                placeholder="Add section name"
+                aria-label="Add section name"
+                className="h-full min-w-0 flex-1 bg-transparent text-base font-semibold outline-none placeholder:font-medium placeholder:text-muted-foreground"
+              />
+              <button
+                type="submit"
+                // keep the field focused while this is pressed, so the tap adds instead of closing the bar
+                onPointerDown={(e) => e.preventDefault()}
+                disabled={!draft.trim()}
+                aria-label="Add section"
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-white transition-transform active:scale-90 disabled:opacity-40"
+              >
+                <Plus className="size-[18px]" strokeWidth={3} />
+              </button>
+            </form>
+          </>
         )}
 
-        <ol className="mt-4 flex flex-col gap-2.5">
-          {rows.map((row, index) => {
-            const count = Object.values(assign).filter((k) => k === row.key).length;
-            const isOpen = expanded === row.key;
+        <ul className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+          {rows.map((row) => {
+            const outside = products.filter((p) => assign[p.id] !== row.key);
+            const isPicking = picking === row.key;
             return (
-              <li key={row.key} className="overflow-hidden rounded-3xl bg-card ring-1 ring-foreground/8">
-                <div className="flex items-center gap-1 p-2">
-                  <div className="flex flex-col">
-                    <button
-                      type="button"
-                      onClick={() => move(index, -1)}
-                      disabled={index === 0}
-                      aria-label={`Move ${row.name} up`}
-                      className="grid h-6 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-25"
-                    >
-                      <ChevronUp className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => move(index, 1)}
-                      disabled={index === rows.length - 1}
-                      aria-label={`Move ${row.name} down`}
-                      className="grid h-6 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted disabled:opacity-25"
-                    >
-                      <ChevronDown className="size-4" />
-                    </button>
-                  </div>
-                  <input
-                    value={row.name}
-                    onChange={(e) =>
-                      setRows((r) => r.map((x) => (x.key === row.key ? { ...x, name: e.target.value.slice(0, 30) } : x)))
-                    }
-                    aria-label="Section name"
-                    className="h-10 min-w-0 flex-1 rounded-xl bg-transparent px-2 text-base font-bold outline-none focus-visible:bg-secondary/60"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setExpanded(isOpen ? null : row.key)}
-                    aria-expanded={isOpen}
-                    className={cn(
-                      "flex h-9 shrink-0 items-center gap-1 rounded-lg px-3 text-sm font-bold tabular-nums transition-colors",
-                      isOpen ? "bg-primary text-primary-foreground" : "bg-secondary text-primary",
-                    )}
-                  >
-                    {count} <ChevronDown className={cn("size-4 transition-transform", isOpen && "rotate-180")} />
-                  </button>
+              <li key={row.key} className="border-t border-foreground/6 first:border-t-0">
+                <div className="flex h-11 items-center gap-2 pr-1 pl-2">
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{row.name}</span>
                   <button
                     type="button"
                     onClick={() => drop(row.key)}
                     aria-label={`Delete section ${row.name}`}
-                    className="grid size-9 shrink-0 place-items-center rounded-lg text-destructive hover:bg-destructive/10"
+                    className="grid size-7 shrink-0 place-items-center rounded-full bg-metal text-foreground transition-all active:scale-95"
                   >
-                    <Trash2 className="size-4" />
+                    <Trash2 className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPicking(isPicking ? null : row.key)}
+                    aria-expanded={isPicking}
+                    aria-label={`Add products to ${row.name}`}
+                    className={cn(
+                      "grid size-7 shrink-0 place-items-center rounded-full transition-all active:scale-95",
+                      isPicking ? "bg-ink-sheen text-white" : "bg-metal text-foreground",
+                    )}
+                  >
+                    <Plus className={cn("size-3.5 transition-transform duration-200", isPicking && "rotate-45")} strokeWidth={2.6} />
                   </button>
                 </div>
 
-                {isOpen && (
-                  <div className="grid grid-cols-4 gap-2 border-t border-dashed px-3 pt-3 pb-3 sm:grid-cols-5">
-                    {products.map((p) => {
-                      const inHere = assign[p.id] === row.key;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          aria-pressed={inHere}
-                          onClick={() => setAssign((a) => ({ ...a, [p.id]: inHere ? "" : row.key }))}
-                          className="flex min-w-0 flex-col items-center gap-1 text-[11px] font-medium"
-                        >
-                          <span
-                            className={cn(
-                              "relative block w-full overflow-hidden rounded-2xl ring-2 transition-all",
-                              inHere ? "ring-primary" : "ring-transparent opacity-60",
-                            )}
+                {/* the plus: every product not in this section yet */}
+                {isPicking && (
+                  <div className="mx-1 mb-2 rounded-xl bg-secondary/50 p-2">
+                    {outside.length === 0 ? (
+                      <p className="py-2 text-center text-xs text-muted-foreground">
+                        {products.length === 0 ? "No products yet" : "Every product is in here"}
+                      </p>
+                    ) : (
+                      <div className="grid grid-cols-4 gap-2">
+                        {outside.map((p) => (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setAssign((a) => ({ ...a, [p.id]: row.key }));
+                              setDirty(true);
+                            }}
+                            aria-label={`Add ${p.name} to ${row.name}`}
+                            className="flex min-w-0 flex-col items-center gap-1 text-[11px] font-medium transition-transform active:scale-95"
                           >
-                            <ProductImage image={p.images[0]} name={p.name} sizes="thumb" className="aspect-square w-full" />
-                            {inHere && (
-                              <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-primary text-white">
-                                <Check className="size-3" strokeWidth={3} />
-                              </span>
-                            )}
-                          </span>
-                          <span className="line-clamp-1 w-full text-center">{p.name}</span>
-                        </button>
-                      );
-                    })}
+                            <ProductImage image={p.images[0]} name={p.name} sizes="thumb" className="aspect-square w-full rounded-xl" />
+                            <span className="line-clamp-1 w-full text-center">{p.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </li>
             );
           })}
-        </ol>
-      </div>
 
-      <div className="border-t bg-card p-4 pb-safe">
-        <Button size="touch" className="w-full" onClick={save} disabled={pending}>
-          {pending ? "Saving…" : "Save sections"}
-        </Button>
-      </div>
-    </div>
+          {rows.length === 0 && (
+            <li className="py-4 text-center text-sm text-muted-foreground">No sections yet</li>
+          )}
+        </ul>
+      </DialogContent>
+    </Dialog>
   );
 }

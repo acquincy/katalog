@@ -16,8 +16,8 @@ export function GET() {
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fbfaff",
-    theme_color: "#fbfaff",
+    background_color: "#f3f0ff",
+    theme_color: "#f3f0ff",
     categories: ["business", "shopping"],
     icons: [
       { src: "/pwa/icon?size=192", sizes: "192x192", type: "image/png", purpose: "any" },
@@ -25,7 +25,7 @@ export function GET() {
       { src: "/pwa/icon?size=512&maskable=1", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Add product", url: "/products/new" },
+      { name: "Add", url: "/products/new" },
       { name: "Share my shop", url: "/?tab=share" },
     ],
   };

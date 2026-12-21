@@ -83,7 +83,8 @@ export function shareCard({
           display: "flex",
           position: "relative",
           overflow: "hidden",
-          background: "linear-gradient(135deg, #3b1ea8 0%, #5b34d9 48%, #8b5cf6 100%)",
+          // Sticker look: flat violet, ink and lavender; no gradient, no green (IDEA-WP-22-5)
+          background: "#5b34d9",
           color: "white",
           fontFamily: "sans-serif",
         }}
@@ -98,7 +99,7 @@ export function shareCard({
 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "64px 72px", flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div style={{ display: "flex", borderRadius: 14, boxShadow: "0 0 0 3px rgba(255,255,255,0.22)" }}>
+            <div style={{ display: "flex", borderRadius: 14, boxShadow: "0 0 0 3px #0b0b10" }}>
               <Mark size={56} tile="black" />
             </div>
             <span style={{ fontSize: 34, fontWeight: 700, letterSpacing: "-0.02em" }}>Katalog</span>
@@ -116,8 +117,9 @@ export function shareCard({
                   overflow: "hidden",
                   alignItems: "center",
                   justifyContent: "center",
-                  background: "rgba(255,255,255,0.16)",
-                  boxShadow: "0 0 0 5px rgba(255,255,255,0.2)",
+                  background: "#cdbfff",
+                  color: "#0b0b10",
+                  boxShadow: "0 0 0 4px #0b0b10",
                   fontSize: 38,
                   fontWeight: 700,
                 }}
@@ -133,7 +135,7 @@ export function shareCard({
             <div style={{ fontSize: long ? 58 : 74, fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.03em" }}>{title}</div>
             {line && (
               <div style={{ display: "flex", marginTop: 18 }}>
-                <Money text={line} size={40} color="#e9e2ff" />
+                <Money text={line} size={40} color="#ffffff" />
               </div>
             )}
           </div>
@@ -146,14 +148,15 @@ export function shareCard({
                   alignItems: "center",
                   gap: 12,
                   padding: "14px 26px",
-                  borderRadius: 14,
-                  background: "white",
-                  color: "#3b1ea8",
+                  borderRadius: 999,
+                  background: "#cdbfff",
+                  color: "#0b0b10",
+                  border: "3px solid #0b0b10",
+                  transform: "rotate(-2deg)",
                   fontSize: 30,
                   fontWeight: 700,
                 }}
               >
-                <div style={{ width: 12, height: 12, borderRadius: 999, background: "#22c55e" }} />
                 {handle}
               </div>
             </div>
@@ -168,10 +171,11 @@ export function shareCard({
               style={{
                 display: "flex",
                 padding: 14,
-                borderRadius: 26,
+                borderRadius: 22,
                 background: "white",
                 transform: "rotate(3deg)",
-                boxShadow: "0 30px 60px -20px rgba(20,8,60,0.55)",
+                border: "3px solid #0b0b10",
+                boxShadow: "8px 8px 0 0 #0b0b10",
               }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

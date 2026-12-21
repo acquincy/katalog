@@ -26,14 +26,14 @@ export function CodeInput({
 
   return (
     <div className="relative">
-      <div aria-hidden className="grid grid-cols-6 gap-2">
+      <div aria-hidden className="flex gap-2">
         {Array.from({ length }, (_, i) => (
           <span
             key={i}
             className={cn(
-              "grid h-15 place-items-center rounded-2xl bg-secondary/70 text-2xl font-extrabold tabular-nums ring-1 ring-transparent transition-all",
-              focused && i === active && "bg-card ring-2 ring-primary shadow-[0_0_0_4px_rgb(91_52_217/0.12)]",
-              value[i] && "bg-card ring-primary/30",
+              // Sticker: white boxes with the ink outline; the one being typed turns violet
+              "grid h-[54px] w-full max-w-[46px] place-items-center rounded-lg bg-card font-heading text-xl font-bold tabular-nums shadow-[inset_0_0_0_1.5px_var(--ink)]",
+              focused && i === active && "shadow-[inset_0_0_0_2px_var(--primary)]",
               disabled && "opacity-50",
             )}
           >

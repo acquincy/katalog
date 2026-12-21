@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Eye, EyeOff, ImagePlus, Minus, Plus, Star, Trash2, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { Select } from "@base-ui/react/select";
+import { ChevronDown, ChevronLeft, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "@/components/notice";
 import { deleteProduct, saveProduct } from "@/app/actions";
-import { PriceTag, Stamp } from "@/components/catalogue";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MoneyInput } from "@/components/money-input";
 import { Button } from "@/components/ui/button";
@@ -13,88 +14,47 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { initials, mediaPath } from "@/lib/catalog";
-import { formatNaira, koboToInput, parseNairaToKobo } from "@/lib/money";
+import { countWords, isSoldOut, MAX_DESCRIPTION_WORDS, mediaPath } from "@/lib/catalog";
+import { cleanOptions, findCategory, MAX_OPTION_LENGTH, MAX_OPTIONS, orderOptions, PRODUCT_CATEGORIES } from "@/lib/categories";
+import { koboToInput } from "@/lib/money";
 import { shrinkImage } from "@/lib/shrink-image";
 import type { Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const MAX_PHOTOS = 6;
-const MAX_DETAILS = 600;
+const MAX_PHOTOS = 5;
 
 type Photo =
   | { kind: "saved"; name: string }
   | { kind: "new"; key: string; file: File; preview: string };
 
-type OptionRow = { key: string; id?: string; name: string; price: string; stock: string };
-
 let keySeq = 0;
 const nextKey = () => `k${++keySeq}`;
 
-/** One tap fills in the usual options, so nobody types "Size 8, Size 10..." by hand. */
-const PRESETS: { label: string; names: string[] }[] = [
-  { label: "S · M · L · XL", names: ["S", "M", "L", "XL"] },
-  { label: "Sizes 8-16", names: ["Size 8", "Size 10", "Size 12", "Size 14", "Size 16"] },
-  { label: "Shoes 38-45", names: ["38", "39", "40", "41", "42", "43", "44", "45"] },
-  { label: "Colours", names: ["Black", "White", "Red", "Blue"] },
-];
-
 const photoUrl = (p: Photo) => (p.kind === "saved" ? mediaPath(p.name) : p.preview);
 
-function Section({
-  title,
-  hint,
-  action,
-  children,
-  className,
-}: {
-  title: string;
-  hint?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={cn("rounded-3xl bg-card p-4 shadow-soft ring-1 ring-foreground/5 sm:p-5", className)}>
-      <div className="mb-4 flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-bold tracking-tight">{title}</h2>
-          {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-export function ProductForm({ product, categories = [] }: { product?: Product; categories?: string[] }) {
+// GATE: IDEA-WP-22-5 - the form asks for photos, name, price, category, the sizes
+// the product comes in, and a description; a saved product also gets a Sold out
+// switch. Sizes are stored as the product's variants. Old price and hidden/shown
+// stay as they are on a saved product.
+export function ProductForm({ product }: { product?: Product }) {
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
-  const [dragging, setDragging] = useState(false);
 
   const [photos, setPhotos] = useState<Photo[]>(
     () => product?.images.map((name) => ({ kind: "saved", name })) ?? [],
   );
   const [name, setName] = useState(product?.name ?? "");
   const [price, setPrice] = useState(product ? koboToInput(product.price_kobo) : "");
-  const [was, setWas] = useState(product?.compare_at_kobo ? koboToInput(product.compare_at_kobo) : "");
-  const [category, setCategory] = useState(product?.category ?? "");
-  const [stock, setStock] = useState(product?.stock == null ? "" : String(product.stock));
   const [description, setDescription] = useState(product?.description ?? "");
-  const [active, setActive] = useState(product?.is_active ?? true);
-  const [options, setOptions] = useState<OptionRow[]>(
-    () =>
-      product?.variants.map((v) => ({
-        key: nextKey(),
-        id: v.id,
-        name: v.name,
-        price: v.price_kobo === null ? "" : koboToInput(v.price_kobo),
-        stock: v.stock === null ? "" : String(v.stock),
-      })) ?? [],
-  );
+  const [category, setCategory] = useState(() => findCategory(product?.category)?.name ?? product?.category?.trim() ?? "");
+  /** the sizes this product comes in, as picked or typed */
+  const [options, setOptions] = useState<string[]>(() => product?.variants.map((v) => v.name) ?? []);
+  const [adding, setAdding] = useState(false);
+  const [own, setOwn] = useState("");
+  const [soldOut, setSoldOut] = useState(() => (product ? isSoldOut(product) : false));
 
   // Free the preview URLs when the form goes away.
   const photosRef = useRef(photos);
@@ -108,7 +68,7 @@ export function ProductForm({ product, categories = [] }: { product?: Product; c
     [],
   );
 
-  async function addPhotos(list: FileList | File[] | null) {
+  async function addPhotos(list: FileList | null) {
     if (!list) return;
     const room = MAX_PHOTOS - photos.length;
     const picked = Array.from(list).filter((f) => f.type.startsWith("image/"));
@@ -120,7 +80,6 @@ export function ProductForm({ product, categories = [] }: { product?: Product; c
     }
     setPhotos((current) => [...current, ...added]);
     if (fileInput.current) fileInput.current.value = "";
-    if (cameraInput.current) cameraInput.current.value = "";
   }
 
   function removePhoto(index: number) {
@@ -131,76 +90,72 @@ export function ProductForm({ product, categories = [] }: { product?: Product; c
     });
   }
 
-  function makeCover(index: number) {
-    setPhotos((current) => [current[index], ...current.filter((_, i) => i !== index)]);
+  /* ---------- category and sizes ---------- */
+
+  const preset = findCategory(category);
+  // a category from before the list existed still shows, so saving does not lose it
+  const categories = preset || !category ? PRODUCT_CATEGORIES.map((c) => c.name) : [category, ...PRODUCT_CATEGORIES.map((c) => c.name)];
+  // the ready-made sizes for the category, then any the seller added themselves
+  const chips = [...(preset?.options ?? []), ...options.filter((o) => !(preset?.options ?? []).some((p) => same(p, o)))];
+  const picked = (option: string) => options.some((o) => same(o, option));
+
+  function pickCategory(next: string) {
+    if (next === category) return;
+    // sizes from the old category's list do not carry over; the seller's own do
+    const old = preset?.options ?? [];
+    setOptions((current) => current.filter((o) => !old.some((p) => same(p, o))));
+    setCategory(next);
   }
 
-  function stepStock(delta: number) {
-    setStock((current) => {
-      const n = current === "" ? 0 : Number.parseInt(current, 10) || 0;
-      return String(Math.max(0, n + delta));
-    });
+  function toggleOption(option: string) {
+    if (picked(option)) return setOptions((current) => current.filter((o) => !same(o, option)));
+    if (options.length >= MAX_OPTIONS) return void toast.info(`${MAX_OPTIONS} sizes max`);
+    setOptions((current) => [...current, option]);
   }
 
-  function updateOption(key: string, patch: Partial<OptionRow>) {
-    setOptions((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  function addOwn() {
+    const [value] = cleanOptions([own]);
+    if (!value) return;
+    if (!picked(value)) {
+      if (options.length >= MAX_OPTIONS) return void toast.info(`${MAX_OPTIONS} sizes max`);
+      // tapping a ready-made size and typing it are the same thing
+      setOptions((current) => [...current, preset?.options.find((p) => same(p, value)) ?? value]);
+    }
+    setOwn("");
+    setAdding(false);
   }
 
-  function addPreset(names: string[]) {
-    setOptions((rows) => {
-      const have = new Set(rows.map((r) => r.name.trim().toLowerCase()));
-      const fresh = names
-        .filter((n) => !have.has(n.toLowerCase()))
-        .map((n) => ({ key: nextKey(), name: n, price: "", stock: "" }));
-      return [...rows.filter((r) => r.name.trim() !== ""), ...fresh].slice(0, 20);
-    });
+  /* ---------- description ---------- */
+
+  const words = countWords(description);
+  const tooLong = words > MAX_DESCRIPTION_WORDS;
+
+  function changeDescription(next: string) {
+    // Typing stops at the limit; a longer saved description can still be cut down.
+    const count = countWords(next);
+    if (count > MAX_DESCRIPTION_WORDS && count > words) return;
+    setDescription(next);
   }
-
-  /* ---------- what the customer will see ---------- */
-
-  const priceKobo = parseNairaToKobo(price);
-  const wasKobo = parseNairaToKobo(was);
-  const optionPrices = options
-    .filter((o) => o.name.trim())
-    .map((o) => (o.price ? parseNairaToKobo(o.price) : priceKobo))
-    .filter((n): n is NonNullable<typeof n> => n !== null);
-  const lowest = optionPrices.length > 0 ? Math.min(...optionPrices) : priceKobo;
-  const range = new Set(optionPrices).size > 1;
-  const saleOn = wasKobo !== null && lowest !== null && wasKobo > lowest;
-  const off = saleOn ? Math.floor(((wasKobo - lowest) * 100) / wasKobo) : null;
-  const wasTooLow = was !== "" && wasKobo !== null && priceKobo !== null && wasKobo <= priceKobo;
-  const stockCount = options.length > 0 ? null : stock === "" ? null : Number(stock);
-  const soldOut = options.length === 0 && stockCount === 0;
-
-  const suggestions = useMemo(() => {
-    const own = categories.filter((c) => c.toLowerCase() !== category.trim().toLowerCase());
-    return own.slice(0, 8);
-  }, [categories, category]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (wasTooLow) {
-      toast.error("Old price must be higher");
+    if (tooLong) {
+      toast.error(`Description: ${MAX_DESCRIPTION_WORDS} words max`);
       return;
     }
     const form = new FormData();
     if (product) form.set("id", product.id);
     form.set("name", name);
     form.set("price", price);
-    form.set("compare_at", was);
-    form.set("category", category);
-    form.set("stock", options.length > 0 ? "" : stock);
     form.set("description", description);
-    if (active) form.set("is_active", "on");
-    form.set(
-      "variants",
-      JSON.stringify(options.map(({ id, name, price, stock }) => ({ id, name, price, stock }))),
-    );
+    form.set("category", category);
+    form.set("options", JSON.stringify(orderOptions(category, options)));
+    if (product && soldOut) form.set("sold_out", "on");
     for (const photo of photos) {
       if (photo.kind === "saved") form.append("keep", photo.name);
       else form.append("photos", photo.file);
     }
-    // The order the seller arranged (the cover first): saved photos by name, new ones by upload position.
+    // The order shown (the first is the cover): saved photos by name, new ones by upload position.
     let nextNew = 0;
     form.set(
       "order",
@@ -213,13 +168,8 @@ export function ProductForm({ product, categories = [] }: { product?: Product; c
         toast.error(result.error);
         return;
       }
-      if (result.created) {
-        // Straight to sharing: adding a product is only half the job.
-        router.push(`/?added=${result.id}`);
-      } else {
-        toast.success("Saved");
-        router.push("/");
-      }
+      // A new one goes straight to sharing.
+      router.push(result.created ? `/?added=${result.id}` : "/");
     });
   }
 
@@ -231,439 +181,254 @@ export function ProductForm({ product, categories = [] }: { product?: Product; c
         toast.error(result.error);
         return;
       }
-      toast.success("Deleted", { description: product.name });
       router.push("/");
     });
   }
 
-  const hasOptions = options.length > 0;
-  const cover = photos[0];
-
-  const preview = (
-    <div className="rounded-3xl bg-card p-4 shadow-soft ring-1 ring-foreground/5 sm:p-5">
-      <div className="mb-3 flex items-center gap-2">
-        <Eye className="size-4 text-primary" />
-        <h2 className="text-sm font-bold">How customers see it</h2>
-      </div>
-      <div className="grid grid-cols-2 gap-3 rounded-2xl bg-background p-3">
-        <div>
-          <div className="relative overflow-hidden rounded-2xl bg-muted">
-            {cover ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={photoUrl(cover)}
-                alt=""
-                className={cn("aspect-square w-full object-cover", soldOut && "opacity-60 grayscale")}
-              />
-            ) : (
-              <div className="grid aspect-square place-items-center bg-linear-to-br from-[oklch(0.94_0.04_293)] to-[oklch(0.9_0.07_293)] text-2xl font-extrabold text-primary">
-                {initials(name || "?")}
-              </div>
-            )}
-            <div className="absolute top-2 left-2">
-              {soldOut ? <Stamp tone="dark">Sold out</Stamp> : off !== null && off >= 1 && <Stamp>-{off}%</Stamp>}
-            </div>
-            {!hasOptions && !soldOut && (
-              <span className="absolute right-2 bottom-2 grid size-8 place-items-center rounded-lg bg-white text-primary shadow-soft">
-                <Plus className="size-4" strokeWidth={2.6} />
-              </span>
-            )}
-          </div>
-          <p className={cn("mt-2 line-clamp-2 text-[0.8rem] leading-snug font-medium", !name && "text-muted-foreground")}>
-            {name || "Product name"}
-          </p>
-          <PriceTag size="sm" was={saleOn ? wasKobo : null} className="mt-0.5">
-            {lowest === null ? "₦0" : `${range ? "From " : ""}${formatNaira(lowest)}`}
-          </PriceTag>
-        </div>
-        {/* a faded neighbour, so the card is seen in its grid */}
-        <div aria-hidden className="opacity-35">
-          <div className="aspect-square rounded-2xl bg-muted" />
-          <div className="mt-2 h-3 w-3/4 rounded bg-muted" />
-          <div className="mt-1.5 h-3 w-1/3 rounded bg-muted" />
-        </div>
-      </div>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-        {active ? (
-          <>
-            <span className="size-2 rounded-full bg-success" /> Live in your shop once saved
-          </>
-        ) : (
-          <>
-            <EyeOff className="size-3.5" /> Hidden: only you can see it
-          </>
-        )}
-      </p>
-    </div>
-  );
+  const full = photos.length >= MAX_PHOTOS;
 
   return (
-    <form
-      onSubmit={submit}
-      className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]"
-    >
-      <div className="flex min-w-0 flex-col gap-4">
-        {/* ---------- photos ---------- */}
-        <Section
-          title="Photos"
-          hint={
-            photos.length === 0 ? `Up to ${MAX_PHOTOS}` : `${photos.length}/${MAX_PHOTOS} · first is the cover`
-          }
-        >
-          <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(e) => addPhotos(e.target.files)}
-          />
-          {photos.length === 0 ? (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDragging(false);
-                void addPhotos(e.dataTransfer.files);
-              }}
-              className={cn(
-                "flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-input bg-secondary/40 px-4 py-8 text-center transition-colors",
-                dragging && "border-primary bg-secondary",
-              )}
+    <form onSubmit={submit} className="mx-auto flex w-full max-w-xl flex-col items-start gap-4">
+      <div className="sticker flex w-[calc(100%-3px)] flex-col gap-[18px] rounded-xl bg-card p-3.5 sm:p-5">
+        {/* ---------- photos: back on the left, "Add photos" on the right; the added ones in a strip below ---------- */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <Link
+              href="/"
+              aria-label="Back"
+              className="group/chip -m-[5px] grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="grid size-16 place-items-center rounded-3xl bg-card text-primary shadow-soft">
-                <ImagePlus className="size-8" />
+              <span className="ink-line grid size-[34px] place-items-center rounded-full bg-card text-ink transition-transform group-active/chip:scale-90">
+                <ChevronLeft className="size-5 -translate-x-px" strokeWidth={2.4} />
               </span>
-              <div>
-                <p className="font-bold">Add product photos</p>
-              </div>
-              <div className="grid w-full max-w-sm grid-cols-2 gap-2 md:max-w-56 md:grid-cols-1">
-                <Button type="button" size="touch" className="md:hidden" onClick={() => cameraInput.current?.click()}>
-                  <Camera /> Camera
-                </Button>
-                <Button type="button" size="touch" variant="outline" onClick={() => fileInput.current?.click()}>
-                  <ImagePlus /> <span className="md:hidden">Gallery</span>
-                  <span className="hidden md:inline">Choose photos</span>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            </Link>
+            <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => addPhotos(e.target.files)} />
+            <button
+              type="button"
+              disabled={full}
+              onClick={() => fileInput.current?.click()}
+              className="ink-line relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-lavender pr-3.5 pl-2.5 text-sm font-semibold text-ink outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95 disabled:bg-card disabled:text-muted-foreground disabled:active:scale-100"
+            >
+              {!full && <Plus aria-hidden className="size-[18px]" strokeWidth={2.4} />}
+              {full ? `${MAX_PHOTOS} photos` : "Add photos"}
+            </button>
+          </div>
+          {photos.length > 0 && (
+            <ul className="no-scrollbar -mx-3.5 flex gap-2.5 overflow-x-auto px-3.5 sm:-mx-5 sm:px-5">
               {photos.map((photo, index) => (
-                <div
-                  key={photo.kind === "saved" ? photo.name : photo.key}
-                  className={cn(
-                    "group relative aspect-square overflow-hidden rounded-2xl bg-muted",
-                    index === 0 && "col-span-2 row-span-2 ring-2 ring-primary ring-offset-2 ring-offset-card",
-                  )}
-                >
+                <li key={photo.kind === "saved" ? photo.name : photo.key} className="relative shrink-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photoUrl(photo)} alt={`Photo ${index + 1}`} className="size-full object-cover" />
-                  {index === 0 ? (
-                    <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white">
-                      <Star className="size-3 fill-current" /> Cover
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => makeCover(index)}
-                      className="absolute inset-x-1.5 bottom-1.5 rounded-lg bg-black/55 py-1 text-[11px] font-semibold text-white backdrop-blur"
-                    >
-                      Make cover
-                    </button>
-                  )}
+                  <img
+                    src={photoUrl(photo)}
+                    alt={`Photo ${index + 1}`}
+                    className="aspect-3/4 w-[84px] rounded-lg bg-grape object-cover"
+                  />
                   <button
                     type="button"
                     onClick={() => removePhoto(index)}
                     aria-label={`Remove photo ${index + 1}`}
-                    className="absolute top-1.5 right-1.5 grid size-8 place-items-center rounded-lg bg-black/55 text-white backdrop-blur"
+                    className="group/chip absolute -top-1 -right-1 grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <X className="size-4" />
+                    <span className="ink-line grid size-6 place-items-center rounded-full bg-card text-ink transition-transform group-active/chip:scale-90">
+                      <X className="size-3.5" strokeWidth={2.6} />
+                    </span>
                   </button>
-                </div>
+                </li>
               ))}
-              {photos.length < MAX_PHOTOS && (
+            </ul>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="name">Name</Label>
+          <Input
+            id="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={80}
+            required
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="next"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="price">Price</Label>
+          <MoneyInput id="price" value={price} onValueChange={setPrice} required />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="category">Category</Label>
+          <CategorySelect id="category" value={category} options={categories} onChange={pickCategory} />
+        </div>
+
+        {/* ---------- sizes: the ready-made set for the category, tap the ones you sell ---------- */}
+        {(category || options.length > 0) && (
+          <div className="flex flex-col gap-2">
+            <div className="flex min-h-5 items-center justify-between gap-3">
+              <span id="sizes-label" className="text-sm leading-none font-semibold">
+                {preset?.measure ?? "Sizes"}
+              </span>
+              {!adding && (
                 <button
                   type="button"
-                  onClick={() => fileInput.current?.click()}
-                  aria-label="Add another photo"
-                  className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-input bg-secondary/40 text-primary transition-colors hover:bg-secondary"
+                  onClick={() => setAdding(true)}
+                  className="relative text-[13px] font-semibold text-primary underline underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-3.5 focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className="flex flex-col items-center gap-1 text-xs font-semibold">
-                    <Plus className="size-6" /> Add
-                  </span>
+                  Add your own
                 </button>
               )}
             </div>
-          )}
-        </Section>
-
-        {/* ---------- name, price, category ---------- */}
-        <Section title="Product">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">Name</Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Ankara wrap dress"
-                maxLength={80}
-                required
-                autoComplete="off"
-                autoCapitalize="words"
-                enterKeyHint="next"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="price">Price</Label>
-                <MoneyInput id="price" value={price} onValueChange={setPrice} required className="h-12 text-xl" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="was" className="flex items-center gap-1.5">
-                  Old price
-                  {off !== null && off >= 1 && (
-                    <span className="rounded-lg bg-stamp/10 px-1.5 py-px text-[11px] font-bold text-stamp">
-                      -{off}%
-                    </span>
-                  )}
-                </Label>
-                <MoneyInput
-                  id="was"
-                  value={was}
-                  onValueChange={setWas}
-                  placeholder="Optional"
-                  aria-invalid={wasTooLow || undefined}
-                  className="h-12 text-xl placeholder:text-base placeholder:font-normal"
-                />
-              </div>
-            </div>
-            {wasTooLow && (
-              <p className="-mt-2 text-xs font-medium text-destructive">The old price should be higher.</p>
-            )}
-
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="category">
-                Category <span className="font-normal text-muted-foreground">(optional)</span>
-              </Label>
-              <Input
-                id="category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="e.g. Dresses, Bags, Wigs"
-                maxLength={30}
-                autoComplete="off"
-                autoCapitalize="words"
-                enterKeyHint="next"
-              />
-              {suggestions.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {suggestions.map((c) => (
+            {chips.length > 0 ? (
+              <div role="group" aria-labelledby="sizes-label" className="flex flex-wrap gap-1.5">
+                {chips.map((option) => {
+                  const on = picked(option);
+                  return (
                     <button
-                      key={c}
+                      key={option.toLowerCase()}
                       type="button"
-                      onClick={() => setCategory(c)}
-                      className="h-8 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-foreground/80 hover:border-primary/40"
+                      aria-pressed={on}
+                      onClick={() => toggleOption(option)}
+                      className={cn(
+                        "relative h-10 min-w-11 rounded-full px-3 text-sm font-bold outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95",
+                        on ? "bg-ink text-white" : "ink-line bg-card text-ink",
+                      )}
                     >
-                      {c}
+                      {option}
                     </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </Section>
-
-        {/* On a phone the preview sits here, right after the things that change it most. */}
-        <div className="lg:hidden">{preview}</div>
-
-        {/* ---------- options ---------- */}
-        <Section
-          title="Sizes or colours"
-          hint={hasOptions ? undefined : "S, M, L · red, black…"}
-          action={
-            <Button
-              type="button"
-              variant="secondary"
-              size="touch-sm"
-              onClick={() => setOptions((rows) => [...rows, { key: nextKey(), name: "", price: "", stock: "" }])}
-            >
-              <Plus /> Add
-            </Button>
-          }
-        >
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-            {PRESETS.map((p) => (
-              <button
-                key={p.label}
-                type="button"
-                onClick={() => addPreset(p.names)}
-                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-dashed border-primary/40 bg-secondary/50 px-3.5 text-xs font-semibold text-secondary-foreground hover:bg-secondary"
-              >
-                <Plus className="size-3.5" /> {p.label}
-              </button>
-            ))}
-          </div>
-          {hasOptions && (
-            <>
-              <div className="mt-4 grid grid-cols-[minmax(0,1fr)_6.25rem_3.75rem_2.5rem] gap-1.5 px-1 text-xs font-semibold text-muted-foreground sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.7fr)_2.75rem] sm:gap-2">
-                <span>Option</span>
-                <span>Price</span>
-                <span className="text-center">Qty</span>
+                  );
+                })}
               </div>
-              <ul className="mt-1.5 flex flex-col gap-1.5 sm:gap-2">
-                {options.map((row, index) => (
-                  <li
-                    key={row.key}
-                    className="grid grid-cols-[minmax(0,1fr)_6.25rem_3.75rem_2.5rem] items-center gap-1.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.7fr)_2.75rem] sm:gap-2"
-                  >
-                    <Input
-                      value={row.name}
-                      onChange={(e) => updateOption(row.key, { name: e.target.value })}
-                      placeholder={index === 0 ? "e.g. Size 10" : "Option"}
-                      aria-label={`Option ${index + 1} name`}
-                      maxLength={30}
-                      className="h-11 px-3 font-semibold"
-                    />
-                    <MoneyInput
-                      value={row.price}
-                      onValueChange={(v) => updateOption(row.key, { price: v })}
-                      placeholder="Same"
-                      aria-label={`Option ${index + 1} price`}
-                      className="h-11 pr-2 pl-7 text-base placeholder:font-normal sm:pl-9"
-                    />
-                    <Input
-                      value={row.stock}
-                      onChange={(e) => updateOption(row.key, { stock: e.target.value.replace(/\D/g, "").slice(0, 6) })}
-                      inputMode="numeric"
-                      placeholder="Any"
-                      aria-label={`Option ${index + 1} quantity`}
-                      className="h-11 px-1 text-center"
-                    />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-touch"
-                      className="size-10 text-muted-foreground hover:text-destructive sm:size-11"
-                      onClick={() => setOptions((rows) => rows.filter((r) => r.key !== row.key))}
-                      aria-label={`Remove option ${index + 1}`}
-                    >
-                      <Trash2 />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </Section>
-
-        {/* ---------- stock ---------- */}
-        {!hasOptions && (
-          <Section title="How many do you have?" hint="Empty = always in stock">
-            <div className="flex max-w-xs gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-touch"
-                className="size-12 rounded-full"
-                onClick={() => stepStock(-1)}
-                aria-label="One fewer"
-              >
-                <Minus />
-              </Button>
-              <Input
-                id="stock"
-                value={stock}
-                onChange={(e) => setStock(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                inputMode="numeric"
-                placeholder="Not counting"
-                aria-label="How many do you have"
-                className="text-center text-lg font-bold placeholder:text-base placeholder:font-normal"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-touch"
-                className="size-12 rounded-full"
-                onClick={() => stepStock(1)}
-                aria-label="One more"
-              >
-                <Plus />
-              </Button>
-            </div>
-          </Section>
+            ) : (
+              !adding && <p className="text-sm text-muted-foreground">One size.</p>
+            )}
+            {adding && (
+              <div className="flex gap-2">
+                <Input
+                  value={own}
+                  onChange={(e) => setOwn(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter adds the size; it must not save the whole product
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addOwn();
+                    }
+                  }}
+                  maxLength={MAX_OPTION_LENGTH}
+                  autoFocus
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  aria-label="Your own size"
+                  placeholder="UK 12"
+                  className="h-11 min-w-0 flex-1"
+                />
+                <Button type="button" variant="ink" size="touch" onClick={addOwn} disabled={!own.trim()}>
+                  Add
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-touch"
+                  aria-label="Cancel"
+                  onClick={() => {
+                    setOwn("");
+                    setAdding(false);
+                  }}
+                >
+                  <X />
+                </Button>
+              </div>
+            )}
+          </div>
         )}
 
-        {/* ---------- details ---------- */}
-        <Section title="Details">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="description">Description</Label>
           <Textarea
             id="description"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="e.g. 100% cotton. Fits true to size. Ready in 2 days, delivery within Lagos."
-            maxLength={MAX_DETAILS}
-            aria-label="Details"
-            className="min-h-28"
+            onChange={(e) => changeDescription(e.target.value)}
+            aria-invalid={tooLong || undefined}
+            className="min-h-[5.25rem]"
           />
-          <p className="mt-1.5 text-right text-xs text-muted-foreground tabular-nums">
-            {description.length}/{MAX_DETAILS}
-          </p>
-        </Section>
-
-        <label className="flex cursor-pointer items-center gap-3 rounded-3xl bg-card p-4 shadow-soft ring-1 ring-foreground/5 sm:p-5">
-          <span
-            className={cn(
-              "grid size-10 shrink-0 place-items-center rounded-2xl",
-              active ? "bg-success/12 text-success" : "bg-muted text-muted-foreground",
-            )}
-          >
-            {active ? <Eye className="size-5" /> : <EyeOff className="size-5" />}
+          <span className={cn("self-end text-xs text-muted-foreground tabular-nums", tooLong && "font-semibold text-destructive")}>
+            {words}/{MAX_DESCRIPTION_WORDS} words
           </span>
-          <span className="flex-1">
-            <span className="block font-bold">Show in my shop</span>
-            <span className="block text-sm text-muted-foreground">
-              {active ? "Visible to customers" : "Hidden from customers"}
-            </span>
-          </span>
-          <Switch checked={active} onCheckedChange={setActive} />
-        </label>
+        </div>
 
         {product && (
-          <ConfirmButton
-            variant="destructive"
-            size="touch-sm"
-            disabled={pending}
-            title={`Delete ${product.name}?`}
-            description="Can’t be undone"
-            confirmLabel="Delete"
-            onConfirm={remove}
-          >
-            <Trash2 /> Delete product
-          </ConfirmButton>
+          <label className="flex min-h-11 items-center justify-between gap-3">
+            <span className="text-sm font-semibold">Sold out</span>
+            <Switch checked={soldOut} onCheckedChange={setSoldOut} aria-label="Sold out" />
+          </label>
         )}
-
-        {/* Save stays under the thumb, above the tab bar. */}
-        <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 -mx-4 border-t bg-background/90 px-4 py-3 backdrop-blur-xl sm:-mx-5 sm:px-5 md:bottom-0 md:mx-0 md:rounded-2xl md:border md:px-3 lg:hidden">
-          <Button type="submit" size="touch" className="w-full" disabled={pending}>
-            {pending ? "Saving…" : product ? "Save changes" : "Save and share"}
-          </Button>
-        </div>
       </div>
 
-      {/* Wide screens: the preview and Save stay in view while the form scrolls. */}
-      <aside className="hidden lg:sticky lg:top-24 lg:flex lg:flex-col lg:gap-4">
-        {preview}
-        <Button type="submit" size="touch" className="h-13 w-full text-base" disabled={pending}>
-          {pending ? "Saving…" : product ? "Save changes" : "Save and share"}
+      {product && (
+        <ConfirmButton
+          variant="destructive"
+          size="touch-sm"
+          disabled={pending}
+          title={`Delete ${product.name}?`}
+          description="Can’t be undone."
+          confirmLabel="Delete"
+          onConfirm={remove}
+        >
+          <Trash2 /> Delete
+        </ConfirmButton>
+      )}
+
+      {/* Save stays under the thumb, pinned to the bottom of the screen. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        <Button type="submit" size="touch" className="mx-auto flex w-full max-w-xl" disabled={pending}>
+          {pending ? "Saving…" : "Save"}
         </Button>
-      </aside>
+      </div>
     </form>
+  );
+}
+
+/** The category dropdown: a field that opens a list in a sticker card. */
+function CategorySelect({
+  id,
+  value,
+  options,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select.Root value={value || null} onValueChange={(next) => onChange(typeof next === "string" ? next : "")}>
+      <Select.Trigger
+        id={id}
+        className="group/select flex h-12 w-full items-center justify-between gap-3 rounded-lg border-[1.5px] border-input bg-card px-3.5 text-left text-base outline-none focus-visible:border-ring focus-visible:ring-[0.5px] focus-visible:ring-ring data-popup-open:border-ring data-popup-open:ring-[0.5px] data-popup-open:ring-ring"
+      >
+        <Select.Value placeholder="Choose" className="min-w-0 truncate data-placeholder:text-muted-foreground" />
+        <Select.Icon className="shrink-0 text-ink transition-transform group-data-popup-open/select:rotate-180">
+          <ChevronDown className="size-5" strokeWidth={2.2} />
+        </Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner side="bottom" align="start" sideOffset={6} alignItemWithTrigger={false} className="z-50 outline-none">
+          <Select.Popup className="sticker max-h-(--available-height) w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-xl bg-popover p-1.5 text-popover-foreground outline-none transition-[transform,scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+            <Select.List>
+              {options.map((option) => (
+                <Select.Item
+                  key={option}
+                  value={option}
+                  className="flex h-11 cursor-default items-center rounded-lg px-3 text-[15px] font-medium outline-none select-none data-highlighted:bg-secondary data-selected:font-bold"
+                >
+                  <Select.ItemText>{option}</Select.ItemText>
+                </Select.Item>
+              ))}
+            </Select.List>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
   );
 }

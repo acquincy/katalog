@@ -55,12 +55,15 @@ export function InstallButton({
   name,
   className,
   label = "Add to home screen",
+  iconOnly,
   children,
 }: {
   /** what the icon will be called, e.g. the shop's name */
   name: string;
   className?: string;
   label?: string;
+  /** show the icon alone; the label is still read out */
+  iconOnly?: boolean;
   /** shown around the button, only when installing is possible: (button) => frame */
   children?: (button: React.ReactNode) => React.ReactNode;
 }) {
@@ -87,13 +90,15 @@ export function InstallButton({
       <button
         type="button"
         onClick={install}
+        aria-label={iconOnly ? label : undefined}
+        title={iconOnly ? label : undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-lg font-semibold outline-none transition-transform focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95",
+          "inline-flex items-center justify-center gap-2 rounded-full text-sm font-semibold outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
           className,
         )}
       >
-        <Download className="size-[1.1em]" />
-        {label}
+        <Download aria-hidden className="size-4" strokeWidth={2.2} />
+        {!iconOnly && label}
       </button>
   );
 
@@ -105,20 +110,20 @@ export function InstallButton({
         <DrawerContent className="mx-auto max-w-lg">
           <div className="flex flex-col gap-4 p-5 pb-safe">
             <DrawerHeader className="p-0 text-left">
-              <DrawerTitle className="text-xl font-extrabold">Add {name} to your home screen</DrawerTitle>
+              <DrawerTitle>Add {name} to your home screen</DrawerTitle>
               <DrawerDescription>It opens like an app, straight to the shop.</DrawerDescription>
             </DrawerHeader>
             <ol className="flex flex-col gap-3">
-              <li className="flex items-center gap-3 rounded-2xl bg-muted p-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-xs">
+              <li className="flex items-center gap-3 rounded-lg bg-secondary p-3.5">
+                <span className="ink-line grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink">
                   <Share className="size-5" />
                 </span>
                 <span className="text-sm">
                   Tap <b>Share</b> at the bottom of Safari
                 </span>
               </li>
-              <li className="flex items-center gap-3 rounded-2xl bg-muted p-3.5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card text-primary shadow-xs">
+              <li className="flex items-center gap-3 rounded-lg bg-secondary p-3.5">
+                <span className="ink-line grid size-10 shrink-0 place-items-center rounded-full bg-card text-ink">
                   <PlusSquare className="size-5" />
                 </span>
                 <span className="text-sm">
@@ -129,7 +134,7 @@ export function InstallButton({
             <button
               type="button"
               onClick={() => setHelp(false)}
-              className="h-12 rounded-lg bg-primary font-semibold text-primary-foreground"
+              className="h-11 rounded-full bg-primary text-sm font-semibold text-primary-foreground"
             >
               Got it
             </button>
@@ -143,12 +148,12 @@ export function InstallButton({
 /** The seller's "Katalog on your phone" card: only where the phone can install it. */
 export function InstallKatalogCard() {
   return (
-    <InstallButton name="Katalog" className="mt-2.5 h-9 bg-secondary px-4 text-sm text-secondary-foreground">
+    <InstallButton name="Katalog" label="Add to home screen" className="ink-line mt-2.5 h-10 bg-card px-4 text-ink">
       {(button) => (
-        <section className="flex items-center gap-4 rounded-3xl bg-card p-5 shadow-soft ring-1 ring-foreground/5">
+        <section className="sticker mr-[3px] mb-[3px] flex items-center gap-4 rounded-xl bg-card p-4">
           <LogoMark className="size-12" />
           <div className="min-w-0 flex-1">
-            <h2 className="font-extrabold">Katalog on your phone</h2>
+            <h2 className="font-heading text-[15px] font-bold tracking-[-0.02em]">Katalog on your phone</h2>
             <p className="text-sm text-muted-foreground">Open your shop in one tap, like an app.</p>
             {button}
           </div>

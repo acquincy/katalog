@@ -16,7 +16,8 @@ export function ShopAvatar({
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center overflow-hidden rounded-full bg-jacket font-heading font-bold text-jacket-foreground",
+        // Sticker: initials in ink on lavender, ringed in ink
+        "grid shrink-0 place-items-center overflow-hidden rounded-full bg-lavender font-heading font-bold text-ink ring-[1.5px] ring-ink",
         className,
       )}
     >

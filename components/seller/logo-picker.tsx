@@ -1,6 +1,5 @@
 "use client";
 
-import { Camera } from "lucide-react";
 import { useId } from "react";
 import { ShopAvatar } from "@/components/shop-avatar";
 import { Button } from "@/components/ui/button";
@@ -34,19 +33,16 @@ export function LogoPicker({
   }
 
   return (
-    <div className={cn("flex items-center gap-4", className)}>
+    <div className={cn("flex items-center gap-3", className)}>
       <label htmlFor={id} className="relative cursor-pointer rounded-full outline-none">
         <ShopAvatar
           shop={removed ? { name: shop.name } : shop}
           src={preview}
-          className="size-24 text-3xl ring-4 ring-background"
+          className="size-[52px] text-base"
         />
-        <span className="absolute right-0 bottom-0 grid size-9 place-items-center rounded-lg bg-tag text-tag-foreground shadow-sm ring-2 ring-background">
-          <Camera className="size-4.5" />
-        </span>
       </label>
       <input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
-      <div className="flex flex-col items-start gap-1">
+      <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="outline"
@@ -59,7 +55,7 @@ export function LogoPicker({
           <button
             type="button"
             onClick={() => onChange(null, Boolean(shop.logo))}
-            className="px-1 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-stamp hover:underline"
+            className="px-1 text-sm font-medium text-muted-foreground underline underline-offset-4"
           >
             Remove
           </button>

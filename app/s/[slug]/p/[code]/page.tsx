@@ -2,25 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { permanentRedirect } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { Carousel } from "@/components/carousel";
 import { PriceTag, Stamp } from "@/components/catalogue";
 import { AddToCart } from "@/components/store/add-to-cart";
 import { Gallery } from "@/components/store/gallery";
 import { ProductCard } from "@/components/store/product-card";
 import { ShareLink } from "@/components/store/share-link";
 import { PoweredBy, ShopMissing, ShopTheme, StoreBar, StoreSkeleton } from "@/components/store/store-header";
-import { WhatsAppIcon } from "@/components/store/whatsapp-icon";
 import { buttonVariants } from "@/components/ui/button";
 import {
   categoryOf,
   isSoldOut,
-  percentOff,
   priceLabel,
   productPath,
   shopPath,
-  wasPrice,
 } from "@/lib/catalog";
-import { whatsappLink } from "@/lib/phone";
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
 import { cn } from "@/lib/utils";
@@ -79,8 +75,8 @@ async function ProductView({ params }: { params: Params }) {
       <ShopTheme shop={shop}>
         <StoreBar shop={shop} />
         <main className="mx-auto w-full max-w-md flex-1 px-6 py-20 text-center">
-          <h1 className="text-2xl font-extrabold">This product is no longer available</h1>
-          <Link href={shopPath(shop)} className={cn(buttonVariants({ size: "touch" }), "mt-6 rounded-lg")}>
+          <h1 className="text-xl leading-tight font-extrabold tracking-[-0.03em]">This product is no longer available</h1>
+          <Link href={shopPath(shop)} className={cn(buttonVariants({ size: "touch" }), "mt-6")}>
             See what else {shop.name} has
           </Link>
         </main>
@@ -88,111 +84,77 @@ async function ProductView({ params }: { params: Params }) {
     );
   }
 
-  const off = percentOff(product);
   const soldOut = isSoldOut(product);
   const question = `Hi ${shop.name}, I have a question about ${product.name} (${shop.code}-${product.code}).`;
   const category = categoryOf(product);
-  // More from the shop: the same category first, then the newest.
-  const more = [
+  // More from the shop: the same category first, then the newest; sold out goes last.
+  const others = [
     ...products.filter((p) => p.id !== product.id && category && categoryOf(p) === category),
     ...products.filter((p) => p.id !== product.id && (!category || categoryOf(p) !== category)),
-  ].slice(0, 8);
+  ];
+  const more = [...others.filter((p) => !isSoldOut(p)), ...others.filter(isSoldOut)].slice(0, 8);
 
+  // GATE: IDEA-WP-22-5 - Sticker look: the price alone (no old price, no "You save"),
+  // no note about WhatsApp; chat sits in the bar and opens with this product named.
   return (
     <ShopTheme shop={shop}>
-      <StoreBar shop={shop} />
-      <main className="mx-auto w-full max-w-6xl flex-1 pb-36 sm:px-5 sm:pt-5 md:pb-16">
+      <StoreBar shop={shop} title={shop.name} chatText={question} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-32 sm:px-5 md:px-8 md:pt-6 md:pb-16">
         <div className="md:grid md:grid-cols-2 md:items-start md:gap-10 lg:gap-14">
           <div className="md:sticky md:top-[calc(5.5rem+env(safe-area-inset-top))]">
-            <Gallery
-              images={product.images}
-              name={product.name}
-              badge={
-                soldOut ? <Stamp tone="dark">Sold out</Stamp> : off !== null ? <Stamp>-{off}%</Stamp> : undefined
-              }
-            />
+            <Gallery images={product.images} name={product.name} badge={soldOut ? <Stamp tone="dark">Sold out</Stamp> : undefined} />
           </div>
 
-          <div className="px-4 pt-5 sm:px-0 md:pt-2">
-            {category && (
-              <p className="text-xs font-bold tracking-wider text-primary uppercase">{category}</p>
-            )}
-            <h1 className="mt-1 text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-3xl lg:text-4xl">
+          <div className="pt-5 md:pt-1">
+            {category && <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">{category}</p>}
+            <h1 className="mt-1 text-[1.375rem] leading-[1.15] font-extrabold tracking-[-0.03em] break-words md:text-3xl">
               {product.name}
             </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <PriceTag size="lg" was={wasPrice(product)}>
-                {priceLabel(product)}
-              </PriceTag>
-              {off !== null && !soldOut && (
-                <span className="rounded-lg bg-stamp/10 px-2.5 py-1 text-xs font-bold text-stamp">
-                  You save {off}%
-                </span>
-              )}
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              {soldOut ? (
-                <span className="font-semibold text-stamp">Sold out for now</span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 font-medium text-success">
-                  <span className="size-2 rounded-full bg-success" /> In stock
-                </span>
-              )}
-            </div>
+            <p className="mt-2.5">
+              <PriceTag size="lg">{priceLabel(product)}</PriceTag>
+            </p>
+            <p className="mt-2.5 inline-flex items-center gap-2 text-sm font-semibold">
+              <span aria-hidden className={cn("size-2 rounded-full", soldOut ? "bg-ink" : "bg-primary")} />
+              {soldOut ? "Sold out" : "In stock"}
+            </p>
 
             <AddToCart slug={shop.slug} product={product} />
 
             {product.description && (
-              <section className="mt-7">
-                <h2 className="text-sm font-bold">Details</h2>
-                <p className="mt-2 leading-relaxed whitespace-pre-line text-foreground/80">{product.description}</p>
+              <section className="mt-5">
+                <h2 className="text-sm font-semibold">Details</h2>
+                <p className="mt-1.5 leading-relaxed whitespace-pre-line">{product.description}</p>
               </section>
             )}
 
-            <div className="mt-7 grid gap-2 rounded-2xl bg-muted/70 p-4 text-sm">
-              <p className="flex gap-3">
-                <MessageCircle className="mt-0.5 size-4 shrink-0 text-primary" />
-                <span>
-                  Your cart goes to {shop.name} on WhatsApp. You agree payment and delivery in the chat.
-                </span>
-              </p>
-            </div>
-
-            <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
-              <a
-                href={whatsappLink(shop.phone, question)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-border bg-card px-5 text-sm font-semibold hover:bg-muted"
-              >
-                <WhatsAppIcon className="text-whatsapp" /> Ask about this
-              </a>
-              <ShareLink
-                title={product.name}
-                text={`${product.name} - ${priceLabel(product)}`}
-                path={productPath(shop, product)}
-                label="Share"
-                className="h-12 border border-border bg-card px-5 text-sm hover:bg-muted"
-              />
-            </div>
+            <ShareLink
+              title={product.name}
+              text={`${product.name} - ${priceLabel(product)}`}
+              path={productPath(shop, product)}
+              label="Share"
+              className="ink-line mt-5 h-10 bg-card pr-[18px] pl-[13px] text-ink hover:bg-secondary"
+            />
           </div>
         </div>
 
         {more.length > 0 && (
-          <section className="mt-12 px-4 sm:px-0">
-            <div className="mb-4 flex items-baseline justify-between">
-              <h2 className="text-lg font-extrabold tracking-tight">More from {shop.name}</h2>
-              <Link href={shopPath(shop)} className="text-sm font-semibold text-primary">
+          <section className="mt-10">
+            <div className="mb-3 flex items-baseline justify-between gap-3 pr-[3px]">
+              <h2 className="min-w-0 truncate text-base font-extrabold tracking-[-0.03em]">More from {shop.name}</h2>
+              <Link href={shopPath(shop)} className="shrink-0 text-sm font-semibold text-primary underline underline-offset-4">
                 See all
               </Link>
             </div>
-            <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
+            <Carousel
+              label={`More from ${shop.name}`}
+              className="-mx-4 scroll-pl-4 px-4 sm:-mx-5 sm:scroll-pl-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pr-[3px] lg:grid-cols-4"
+            >
               {more.map((p) => (
-                <li key={p.id} className="w-[42%] shrink-0 snap-start sm:w-auto">
+                <li key={p.id} className="w-[262px] shrink-0 snap-start md:w-auto">
                   <ProductCard shop={shop} product={p} />
                 </li>
               ))}
-            </ul>
+            </Carousel>
           </section>
         )}
         <PoweredBy />

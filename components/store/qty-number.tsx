@@ -59,7 +59,7 @@ export function QtyNumber({
         if (e.key === "Enter") e.currentTarget.blur();
       }}
       className={cn(
-        "rounded-md bg-transparent text-center font-bold tabular-nums outline-none focus:bg-muted focus:ring-2 focus:ring-ring/50 disabled:opacity-50",
+        "rounded-md bg-transparent text-center font-bold tabular-nums outline-none focus:bg-secondary focus:ring-2 focus:ring-ring disabled:opacity-50",
         className,
       )}
     />

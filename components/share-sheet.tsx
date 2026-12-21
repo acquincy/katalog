@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Download, Link2, MessageCircle, Send, Share2 } from "lucide-react";
+import { Check, Copy, Download, Link2, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { toast } from "@/components/notice";
 import { markShared } from "@/app/actions";
@@ -13,7 +13,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { WhatsAppIcon } from "@/components/store/whatsapp-icon";
+import { FacebookGlyph, InstagramGlyph, TelegramGlyph, WhatsAppGlyph, XGlyph } from "@/components/sticker";
 import { Textarea } from "@/components/ui/textarea";
 import { mediaPath, type ShareTarget } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -60,51 +60,36 @@ function downloadFile(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(href), 2000);
 }
 
-function InstagramGlyph() {
+/**
+ * The five apps as round icon buttons in the app's own colours (IDEA-WP-22-5):
+ * WhatsApp violet, the rest lavender, each with the ink outline. Icons only;
+ * the name is read out to screen readers.
+ */
+type AppButton = { label: string; icon: React.ReactNode; onClick: () => void; main?: boolean };
+
+function AppRow({ apps, className }: { apps: AppButton[]; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-      <rect x="3" y="3" width="18" height="18" rx="5.5" />
-      <circle cx="12" cy="12" r="4.2" />
-      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
-    </svg>
+    <div className={cn("flex items-center justify-between gap-2", className)}>
+      {apps.map((app) => (
+        <button
+          key={app.label}
+          type="button"
+          onClick={app.onClick}
+          aria-label={`Share on ${app.label}`}
+          title={app.label}
+          className={cn(
+            "ink-line grid aspect-square w-full max-w-[54px] place-items-center rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95",
+            app.main ? "bg-primary text-white" : "bg-lavender text-ink",
+          )}
+        >
+          {app.icon}
+        </button>
+      ))}
+    </div>
   );
 }
 
-function XGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-      <path d="M5 4.5 19 19.5M19 4.5 5 19.5" />
-    </svg>
-  );
-}
-
-function FacebookGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M13.6 21v-7.4h2.6l.4-3.1h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H8v3.1h2.6V21h3Z" />
-    </svg>
-  );
-}
-
-function Tile({
-  label,
-  className,
-  children,
-  ...props
-}: { label: string } & React.ComponentProps<"button">) {
-  return (
-    <button
-      type="button"
-      className="flex flex-col items-center gap-1.5 rounded-xl py-1 text-xs font-medium text-foreground/80 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95"
-      {...props}
-    >
-      <span className={cn("grid size-14 place-items-center rounded-2xl text-white [&_svg]:size-6", className)}>
-        {children}
-      </span>
-      {label}
-    </button>
-  );
-}
+const GLYPH = "size-[64%]";
 
 /**
  * The share controls themselves. Used inside the drawer (one tap from any
@@ -153,7 +138,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div>
-        <label htmlFor="share-caption" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+        <label htmlFor="share-caption" className="mb-1.5 block text-sm font-semibold">
           Caption
         </label>
         <Textarea
@@ -175,35 +160,24 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
         </Button>
       )}
 
-      <div className="grid grid-cols-5 gap-1">
-        <Tile label="WhatsApp" className="bg-whatsapp" onClick={() => open(`https://wa.me/?text=${enc(caption)}`)}>
-          <MessageCircle />
-        </Tile>
-        <Tile
-          label="Instagram"
-          className="bg-linear-to-tr from-amber-400 via-pink-500 to-purple-600"
-          onClick={instagram}
-        >
-          <InstagramGlyph />
-        </Tile>
-        <Tile
-          label="Facebook"
-          className="bg-[#1877f2]"
-          onClick={() => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`)}
-        >
-          <FacebookGlyph />
-        </Tile>
-        <Tile label="X" className="bg-black" onClick={() => open(`https://x.com/intent/post?text=${enc(caption)}`)}>
-          <XGlyph />
-        </Tile>
-        <Tile
-          label="Telegram"
-          className="bg-[#2aabee]"
-          onClick={() => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`)}
-        >
-          <Send />
-        </Tile>
-      </div>
+      <AppRow
+        className="mx-auto w-full max-w-sm"
+        apps={[
+          { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(caption)}`) },
+          { label: "Instagram", icon: <InstagramGlyph className={GLYPH} />, onClick: instagram },
+          {
+            label: "Facebook",
+            icon: <FacebookGlyph className={GLYPH} />,
+            onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
+          },
+          { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
+          {
+            label: "Telegram",
+            icon: <TelegramGlyph className={GLYPH} />,
+            onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
+          },
+        ]}
+      />
 
       <div className="grid grid-cols-2 gap-2">
         <Button
@@ -212,7 +186,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
           onClick={async () => {
             if (await copyText(target.url)) {
               reportShared();
-              toast.success("Link copied");
+              toast.copied("Link copied");
             }
           }}
         >
@@ -235,7 +209,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
             variant="outline"
             size="touch-sm"
             onClick={async () => {
-              if (await copyText(caption)) toast.success("Caption copied");
+              if (await copyText(caption)) toast.copied("Caption copied");
             }}
           >
             <Copy /> Copy caption
@@ -243,9 +217,6 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
         )}
       </div>
 
-      <p className="text-center text-xs text-muted-foreground">
-        Status: tap WhatsApp, then <strong>My status</strong>.
-      </p>
     </div>
   );
 }
@@ -301,11 +272,31 @@ export function ShareButton({
 }
 
 /**
- * The Share tab's buttons under the QR code: WhatsApp first and biggest, then
- * the other apps, then copy, save QR and the phone's own share menu.
+ * The Share tab: one card that fills the screen. The QR code with the shop's
+ * photo in its middle, the name and @username, and the five apps as a row of
+ * round icon buttons. Copy link and Save QR are single icon buttons in the
+ * card's top corners. GATE: IDEA-WP-22-5
  */
-export function ShareButtons({ target, qr, qrName }: { target: ShareTarget; qr: string; qrName: string }) {
-  const canNativeShare = useCanNativeShare();
+export function ShareCard({
+  target,
+  qr,
+  qrName,
+  name,
+  handle,
+  avatar,
+  note,
+}: {
+  target: ShareTarget;
+  /** the QR code as a PNG data URL */
+  qr: string;
+  qrName: string;
+  name: string;
+  handle: string;
+  /** the shop's photo or initials, set over the middle of the code */
+  avatar: React.ReactNode;
+  /** a line under the @username, e.g. while the link only works on this computer */
+  note?: string;
+}) {
   const [copied, setCopied] = useState(false);
   const enc = encodeURIComponent;
   const caption = target.caption;
@@ -315,100 +306,62 @@ export function ShareButtons({ target, qr, qrName }: { target: ShareTarget; qr: 
     window.open(href, "_blank", "noopener,noreferrer");
   };
 
-  const apps = [
-    {
-      label: "Instagram",
-      className: "bg-linear-to-tr from-amber-400 via-pink-500 to-purple-600",
-      icon: <InstagramGlyph />,
-      onClick: async () => {
-        reportShared();
-        const ok = await copyText(caption);
-        toast.success(ok ? "Caption copied" : "Open Instagram", { description: "Paste in your bio" });
-      },
-    },
-    {
-      label: "Facebook",
-      className: "bg-[#1877f2]",
-      icon: <FacebookGlyph />,
-      onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
-    },
-    { label: "X", className: "bg-black", icon: <XGlyph />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
-    {
-      label: "Telegram",
-      className: "bg-[#2aabee]",
-      icon: <Send />,
-      onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
-    },
-  ];
+  async function copy() {
+    if (!(await copyText(target.url))) return void toast.error("Couldn’t copy");
+    reportShared();
+    setCopied(true);
+    toast.copied("Link copied");
+    window.setTimeout(() => setCopied(false), 1800);
+  }
+
+  const chip =
+    "ink-line absolute top-3 grid size-10 place-items-center rounded-full bg-card text-ink outline-none transition-transform hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring active:scale-95";
 
   return (
-    <div className="flex w-full flex-col gap-5">
-      <button
-        type="button"
-        onClick={() => open(`https://wa.me/?text=${enc(caption)}`)}
-        className="flex h-15 items-center justify-center gap-3 rounded-2xl bg-[#25d366] text-lg font-extrabold text-white shadow-[0_8px_21px_-10px_rgb(0_150_70/.32)] transition-transform active:scale-[0.98]"
-      >
-        <WhatsAppIcon className="size-7" />
-        Share on WhatsApp
+    <section className="sticker relative mr-[3px] mb-[3px] flex min-h-[calc(100dvh-26.5rem)] flex-col items-center rounded-xl bg-card px-4 pt-14 pb-5 text-center">
+      <button type="button" onClick={copy} aria-label={copied ? "Link copied" : "Copy link"} title="Copy link" className={cn(chip, "left-3")}>
+        {copied ? <Check className="size-[18px]" strokeWidth={2.4} /> : <Copy className="size-[18px]" strokeWidth={2.2} />}
       </button>
+      <a href={qr} download={qrName} aria-label="Save QR code" title="Save QR code" className={cn(chip, "right-3")}>
+        <Download className="size-[18px]" strokeWidth={2.2} />
+      </a>
 
-      <div className="grid grid-cols-4 gap-2">
-        {apps.map((app) => (
-          <button
-            key={app.label}
-            type="button"
-            onClick={app.onClick}
-            className="flex flex-col items-center gap-2 text-xs font-semibold text-foreground/80 transition-transform active:scale-95"
-          >
-            <span className={cn("grid size-15 place-items-center rounded-xl text-white shadow-sm [&_svg]:size-7", app.className)}>
-              {app.icon}
-            </span>
-            {app.label}
-          </button>
-        ))}
+      <div className="relative w-full max-w-[236px]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={qr} alt={`QR code for ${name}`} className="aspect-square w-full [image-rendering:pixelated]" />
+        <span className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white p-1.5">{avatar}</span>
       </div>
 
-      <div className={cn("grid gap-2", canNativeShare ? "grid-cols-3" : "grid-cols-2")}>
-        <button
-          type="button"
-          onClick={async () => {
-            if (!(await copyText(target.url))) return void toast.error("Couldn’t copy");
-            reportShared();
-            setCopied(true);
-            toast.success("Link copied");
-            window.setTimeout(() => setCopied(false), 1800);
-          }}
-          className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
-        >
-          {copied ? <Check className="size-5" /> : <Link2 className="size-5" />}
-          {copied ? "Copied" : "Copy link"}
-        </button>
-        <a
-          href={qr}
-          download={qrName}
-          className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
-        >
-          <Download className="size-5" />
-          Save QR
-        </a>
-        {canNativeShare && (
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await navigator.share({ title: target.title, text: caption });
-                reportShared();
-              } catch {
-                /* closed */
-              }
-            }}
-            className="flex h-14 flex-col items-center justify-center gap-0.5 rounded-2xl bg-secondary text-xs font-bold text-primary transition-transform active:scale-95"
-          >
-            <Share2 className="size-5" />
-            More
-          </button>
-        )}
-      </div>
-    </div>
+      <p className="mt-4 font-heading text-lg leading-tight font-bold tracking-[-0.03em] break-words">{name}</p>
+      <p className="mt-1 max-w-full truncate text-sm font-semibold text-primary">{handle}</p>
+      {note && <p className="mt-2 text-xs font-medium text-muted-foreground">{note}</p>}
+
+      <AppRow
+        className="mt-auto w-full max-w-sm pt-6"
+        apps={[
+          { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(caption)}`) },
+          {
+            label: "Instagram",
+            icon: <InstagramGlyph className={GLYPH} />,
+            onClick: async () => {
+              reportShared();
+              const ok = await copyText(caption);
+              toast.success(ok ? "Caption copied" : "Open Instagram", { description: "Paste in your bio" });
+            },
+          },
+          {
+            label: "Facebook",
+            icon: <FacebookGlyph className={GLYPH} />,
+            onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
+          },
+          { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
+          {
+            label: "Telegram",
+            icon: <TelegramGlyph className={GLYPH} />,
+            onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
+          },
+        ]}
+      />
+    </section>
   );
 }

@@ -12,7 +12,8 @@ import { UPLOADS_DIR } from "@/lib/server/store";
  * round the corners themselves. `maskable` keeps the mark inside the safe zone.
  */
 
-const VIOLET = "linear-gradient(135deg, #8b5cf6 0%, #5b34d9 55%, #4322b8 100%)";
+// Sticker look: one flat violet, no gradient (IDEA-WP-22-5)
+const VIOLET = "#5b34d9";
 
 export function clampSize(raw: string | null): number {
   const n = Number.parseInt(raw ?? "", 10);
@@ -20,7 +21,7 @@ export function clampSize(raw: string | null): number {
 }
 
 export function katalogIcon(size: number, maskable: boolean): ImageResponse {
-  const bag = Math.round(size * (maskable ? 0.42 : 0.56));
+  const bag = Math.round(size * (maskable ? 0.5 : 0.68));
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: VIOLET }}>

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { permanentRedirect } from "next/navigation";
-import { MessageCircle, Package } from "lucide-react";
+import { MapPin, Phone } from "lucide-react";
 import { InstallButton } from "@/components/pwa/install-button";
-import { ShopAvatar } from "@/components/shop-avatar";
+import { ChatIcon, ShopCard, ShopName } from "@/components/sticker";
 import { ShareLink } from "@/components/store/share-link";
 import { ShopBrowser } from "@/components/store/shop-browser";
 import { PoweredBy, ShopMissing, ShopTheme, StoreBar, StoreSkeleton } from "@/components/store/store-header";
-import { WhatsAppIcon } from "@/components/store/whatsapp-icon";
-import { whatsappLink } from "@/lib/phone";
+import { localPhone, whatsappLink } from "@/lib/phone";
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
 
@@ -52,66 +51,57 @@ async function Shop({ params }: { params: Params }) {
   // an old username: forward to the shop's current one
   if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}`);
   const { shop, products } = data;
-  const count = products.length;
+  // pills on the violet card: white outline, white words
+  const onViolet =
+    "h-10 shrink-0 text-white shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] hover:bg-white/10 focus-visible:ring-white";
 
   return (
     <ShopTheme shop={shop}>
       <StoreBar shop={shop} back={false} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-5 md:px-8 md:pt-6">
-        {/* The shop's front: a violet band, the profile photo over its edge, then name and actions. */}
-        <section className="overflow-hidden rounded-3xl bg-card shadow-soft ring-1 ring-foreground/5">
-          <div className="bg-hero relative h-28 sm:h-36 md:h-44">
-            <svg aria-hidden className="absolute -top-10 right-6 size-56 opacity-[0.15]" viewBox="0 0 200 200">
-              {[28, 48, 68, 88].map((r) => (
-                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="white" strokeWidth="1.2" />
-              ))}
-            </svg>
-          </div>
-          <div className="px-4 pb-5 sm:px-6 md:flex md:items-end md:gap-6 md:pb-6">
-            <ShopAvatar
-              shop={shop}
-              className="relative z-10 -mt-11 size-22 border-4 border-card text-2xl shadow-soft sm:-mt-14 sm:size-28 sm:text-3xl"
-            />
-            <div className="mt-3 min-w-0 flex-1 md:mt-0">
-              <h1 className="text-2xl leading-tight font-extrabold tracking-tight text-balance sm:text-3xl">
-                {shop.name}
-              </h1>
-              {shop.tagline && <p className="mt-1 text-[0.95rem] text-muted-foreground">{shop.tagline}</p>}
-              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  <Package className="size-4" />
-                  {count} {count === 1 ? "product" : "products"}
+        {/* The shop card, the same one the seller sees: roof, checker, name with its K badge. GATE: IDEA-WP-22-5 */}
+        <ShopCard className="mr-[3px] mb-[3px]">
+          <div className="flex flex-col items-start gap-2 px-4 pt-3 pb-4">
+            <h1 className="max-w-full font-heading text-[1.625rem] leading-[1.12] font-extrabold tracking-[-0.03em] break-words">
+              <ShopName name={shop.name} />
+            </h1>
+            {shop.tagline && <p className="text-sm leading-snug">{shop.tagline}</p>}
+            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold">
+              {shop.location && (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <MapPin aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+                  <span className="truncate">{shop.location}</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MessageCircle className="size-4" />
-                  Orders on WhatsApp
-                </span>
-              </p>
+              )}
+              <a
+                href={`tel:+${shop.phone}`}
+                className="relative inline-flex items-center gap-1.5 whitespace-nowrap outline-none after:absolute after:-inset-x-2 after:-inset-y-3 focus-visible:underline"
+              >
+                <Phone aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+                {localPhone(shop.phone)}
+              </a>
             </div>
-            <div className="mt-4 grid grid-cols-[1fr_auto] gap-2 md:mt-0 md:flex md:shrink-0">
+            <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
               <a
                 href={whatsappLink(shop.phone, `Hi ${shop.name}, I saw your shop on Katalog.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-whatsapp px-6 font-semibold text-white shadow-soft transition-transform active:scale-[0.98]"
+                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white pr-[18px] pl-[13px] text-sm font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary active:scale-95"
               >
-                <WhatsAppIcon /> Chat with us
+                <ChatIcon className="text-primary" />
+                Chat
               </a>
               <ShareLink
                 title={shop.name}
                 text={shop.tagline || `Shop ${shop.name}`}
                 path={`/s/${shop.slug}`}
-                label={`Share ${shop.name}`}
-                iconOnly
-                className="size-12 border border-border bg-card text-foreground hover:bg-muted"
+                label="Share"
+                className={`${onViolet} pr-[18px] pl-[13px]`}
               />
+              <InstallButton name={shop.name} iconOnly className={`${onViolet} w-10`} />
             </div>
           </div>
-          <InstallButton
-            name={shop.name}
-            className="mx-4 mb-4 flex h-11 w-[calc(100%-2rem)] bg-secondary text-sm text-secondary-foreground sm:mx-6 sm:w-auto sm:px-5"
-          />
-        </section>
+        </ShopCard>
 
         <ShopBrowser shop={shop} products={products} />
         <PoweredBy />

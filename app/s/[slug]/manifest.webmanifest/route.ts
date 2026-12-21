@@ -28,8 +28,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     scope: base,
     display: "standalone",
     orientation: "portrait",
-    background_color: "#fbfaff",
-    theme_color: "#fbfaff",
+    background_color: "#f3f0ff",
+    theme_color: "#f3f0ff",
     categories: ["shopping"],
     icons: [icon(192), icon(512)],
   };
