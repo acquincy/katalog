@@ -38,6 +38,9 @@ The tables are made during the next deploy.
 
 ## 3. Photos (Supabase Storage)
 
+> Done on 2026-12-23: the project `katalog` (Frankfurt) and the private bucket `katalog-photos` exist, and the endpoint
+> and region are in Vercel. The access key still has to go in.
+
 1. On supabase.com make a project just for this, called `katalog`, in **Frankfurt (eu-central-1)**. Its keys open every
    bucket in the project, so do not share a project with another app. The free plan allows two active projects.
 2. Open **Storage > New bucket**. Name it `katalog-photos`. Leave **Public bucket** off: the site hands photos out
@@ -59,6 +62,11 @@ The tables are made during the next deploy.
 
 ## 5. Business email (Resend)
 
+> Done on 2026-12-23: `mykatalog.store` is verified for sending and receiving, and the inbox `hello@mykatalog.store`
+> exists. The API key still has to go into Vercel. Resend's records were not the ones it used to give: the live ones are
+> CNAMEs for `send` and `rsend`, a TXT for `resend._domainkey` and an MX for `@`. Always copy what Resend shows.
+> Adding a mail record makes Hostinger drop its own default MX, SPF and DMARC records; DMARC was put back by hand.
+
 1. On resend.com open **Domains > Add domain**, type `mykatalog.store` and pick the **Ireland (eu-west-1)** region
    if it is offered.
 2. Resend shows a few DNS records. Add each one at Hostinger: **Domains > mykatalog.store > DNS / Nameservers**.
@@ -66,20 +74,19 @@ The tables are made during the next deploy.
 
    | Type | Name | Value |
    |---|---|---|
-   | MX | `send` | from Resend, priority 10 |
-   | TXT | `send` | from Resend, starts with `v=spf1` |
+   | CNAME | `send` | from Resend |
+   | CNAME | `rsend` | from Resend |
    | TXT | `resend._domainkey` | from Resend, starts with `p=` |
 
 3. Back in Resend choose **Verify**. It can take from a few minutes to a few hours.
 4. Open **API Keys > Create**. Permission: **Sending access**, for this domain only. Copy it into Vercel (step 6).
 5. To **read** what people send to `hello@mykatalog.store`: turn on **Receiving** for the domain, add the MX record it
    shows (Name `@`), then create the inbox `hello` under **Inboxes**. You read and answer mail there.
-   - First delete the MX record for `@` that is there now (priority `0`, value `.`). It tells the world this domain
-     takes no mail, so nothing would arrive.
+   - There must be no other MX record for `@`. One with the value `.` tells the world this domain takes no mail.
    - Do not press **Claim now** for Hostinger's free business email. The domain can only have one mailbox service,
      and Hostinger's would take the mail away from Resend.
-   - Leave the two TXT records that are there now: `_dmarc` (`v=DMARC1; p=reject`) and `@` (`v=spf1 -all`). They
-     stop others from faking your address. Resend's emails pass because of the records in point 2.
+   - Keep the TXT record `_dmarc` (`v=DMARC1; p=reject`). It stops others from faking your address. Resend's emails
+     pass because of the records in point 2.
 
 ## 6. Settings in Vercel
 
@@ -97,7 +104,7 @@ The tables are made during the next deploy.
 | `TURNSTILE_SECRET` | the secret key from step 4 |
 | `RESEND_API_KEY` | from step 5 |
 | `KATALOG_EMAIL_FROM` | `Katalog <hello@mykatalog.store>` (no quotes) |
-| `KATALOG_FEEDBACK_TO` | the address that should hear about new feedback |
+| `KATALOG_FEEDBACK_TO` | the address that should hear about new feedback. Set to `hello@mykatalog.store` |
 | `KATALOG_ADMIN_PASSWORD_HASH` | see below |
 
 For the admin password, run this in the project folder and pick a password only you know:
