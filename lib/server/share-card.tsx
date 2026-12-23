@@ -1,7 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { ImageResponse } from "next/og";
-import { LOGO } from "@/lib/logo";
+import { LOGO, LOGO_NAME } from "@/lib/logo";
 import { samplePhotoKey, samplePhotoPath } from "@/lib/sample-photos";
 import { initials } from "@/lib/catalog";
 import { uploadDataUrl } from "@/lib/server/app-icon";
@@ -62,15 +62,24 @@ function Money({ text, size, color }: { text: string; size: number; color: strin
 }
 
 /**
- * Katalog's own link preview: the K logo and nothing else, solid white on
- * violet. It sits in the middle because some apps crop the card to a square.
- * GATE: IDEA-WP-22-21
+ * Katalog's own link preview: the K sign with the name Katalog under it, solid
+ * white on violet. Both stay inside the middle square, because some apps crop
+ * the card to one. GATE: IDEA-WP-22-21
  */
 export function logoCard(): ImageResponse {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: LOGO.purple }}>
-        <Mark size={600} />
+      <div style={{ width: "100%", height: "100%", display: "flex", background: LOGO.purple }}>
+        <svg width={CARD.width} height={CARD.height} viewBox="0 0 1200 630">
+          <g fill="white" transform="translate(402.2 41.8) scale(12)">
+            <g transform={LOGO.transform}>
+              {LOGO.strokes.map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </g>
+          </g>
+          <path fill="white" transform="translate(306.7 528.9) scale(1.187)" d={LOGO_NAME} />
+        </svg>
       </div>
     ),
     { ...CARD, headers: CACHE },

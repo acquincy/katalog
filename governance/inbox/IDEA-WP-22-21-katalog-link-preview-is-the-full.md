@@ -25,10 +25,11 @@ text. In a chat it looked like a blank card. The founder asked on 2026-12-23 for
 
 ## Proposal
 
-- Katalog's own preview (`/preview.png`) is the K logo alone: solid white on violet, large and centred,
-  so apps that crop to a square still show all of it.
+- Katalog's own preview (`/preview.png`) is the K sign with the name Katalog under it: solid white on
+  violet, large and centred, so apps that crop to a square still show all of it. (First built as the K
+  alone; the founder asked for the sign and the name later the same day.)
 - The same card stands in when a shop or product link no longer exists.
-- The picture's address carries a version (`?v=2`), because chat apps remember pictures by address.
+- The picture's address carries a version (`?v=3`), because chat apps remember pictures by address.
 - Previews of real shops and products are unchanged: name, photo, price and @username.
 
 ## Impact on spec
@@ -45,8 +46,8 @@ Founder request in chat, 2026-12-23.
 
 ## What I did meanwhile
 
-Built it: `logoCard()` in `lib/server/share-card.tsx` (carries `// GATE: IDEA-WP-22-21`), `LOGO_PREVIEW` in
-`lib/logo.ts`, used by `app/layout.tsx`, `app/about/page.tsx` and the three `preview.png` routes.
+Built it: `logoCard()` in `lib/server/share-card.tsx` (carries `// GATE: IDEA-WP-22-21`), `LOGO_NAME` and
+`LOGO_PREVIEW` in `lib/logo.ts`, used by `app/layout.tsx`, `app/about/page.tsx` and the three `preview.png` routes.
 
 ## Recommendation
 
