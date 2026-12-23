@@ -11,8 +11,10 @@ import { PoweredBy, ShopMissing, ShopTheme, StoreBar, StoreSkeleton } from "@/co
 import { localPhone } from "@/lib/phone";
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
+import { keepMark } from "@/lib/source";
 
 type Params = Promise<{ slug: string }>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
 /** The preview card WhatsApp, Instagram and Facebook show when the link is pasted. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -37,20 +39,20 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default function ShopPage({ params }: { params: Params }) {
+export default function ShopPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <Suspense fallback={<StoreSkeleton />}>
-      <Shop params={params} />
+      <Shop params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Shop({ params }: { params: Params }) {
+async function Shop({ params, searchParams }: { params: Params; searchParams: Search }) {
   const { slug } = await params;
   const data = await getPublicShop(slug);
   if (!data) return <ShopMissing />;
   // an old username: forward to the shop's current one
-  if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}`);
+  if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}${keepMark(await searchParams)}`);
   const { shop, products } = data;
 
   return (

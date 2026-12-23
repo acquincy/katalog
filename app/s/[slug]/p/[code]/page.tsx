@@ -22,22 +22,24 @@ import {
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
 import { cn } from "@/lib/utils";
+import { keepMark } from "@/lib/source";
 
 type Params = Promise<{ slug: string; code: string }>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
-async function load(params: Params) {
+async function load(params: Params, searchParams: Search) {
   const { slug, code } = await params;
   const data = await getPublicShop(slug);
   if (!data) return null;
   // an old username: forward to the shop's current one
-  if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}/p/${code.toLowerCase()}`);
+  if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}/p/${code.toLowerCase()}${keepMark(await searchParams)}`);
   const product = data.products.find((p) => p.code.toLowerCase() === code.toLowerCase()) ?? null;
   return { shop: data.shop, product, products: data.products };
 }
 
 /** The preview card shown when this product's link is posted or sent. */
-export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const data = await load(params);
+export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: Search }): Promise<Metadata> {
+  const data = await load(params, searchParams);
   if (!data?.product) return { title: "Not available" };
   const { shop, product } = data;
   const origin = await getOrigin();
@@ -59,16 +61,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-export default function ProductPage({ params }: { params: Params }) {
+export default function ProductPage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <Suspense fallback={<StoreSkeleton />}>
-      <ProductView params={params} />
+      <ProductView params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function ProductView({ params }: { params: Params }) {
-  const data = await load(params);
+async function ProductView({ params, searchParams }: { params: Params; searchParams: Search }) {
+  const data = await load(params, searchParams);
   if (!data) return <ShopMissing />;
   const { shop, product, products } = data;
 

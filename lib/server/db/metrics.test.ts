@@ -91,6 +91,24 @@ describe("a site with some life in it", () => {
     expect(m.totals).toEqual({ sellers: 5, shops: 3, products: 4, shared: 1 });
   });
 
+  it("says which app visitors and buyers came from, the unknown last, without changing the totals", async () => {
+    const before = await readMetrics(db.query, 7);
+    expect(before.sources).toEqual([]); // counted before sources were kept
+    await countInShop(db.query, "bola", ["visit"], null);
+    await countInShop(db.query, "bola", ["visit"], null);
+    await countInShop(db.query, "bola", ["visit", "product", "cart", "buy", "reached"], null, "whatsapp");
+    await countInShop(db.query, "bola", ["visit"], null, "tiktok");
+    await countInShop(db.query, "bola", ["visit"], null, "tiktok");
+    const m = await readMetrics(db.query, 7);
+    expect(m.sources).toEqual([
+      { source: "tiktok", visitors: 2, reached: 0 },
+      { source: "whatsapp", visitors: 1, reached: 1 },
+      { source: "unknown", visitors: 2, reached: 0 },
+    ]);
+    expect(m.visitors.today).toBe(before.visitors.today + 5);
+    await db.query("DELETE FROM daily_counts WHERE source <> ''");
+  });
+
   it("adds to one row a day, and never for a seller in their own shop or a shop that is not there", async () => {
     const today = async () => (await readMetrics(db.query, 7)).visitors.today;
     await countInShop(db.query, "AMAKA", ["visit", "visit", "product"], null);

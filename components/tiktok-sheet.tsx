@@ -8,6 +8,7 @@ import { TikTokGlyph } from "@/components/sticker";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { ShareTarget } from "@/lib/catalog";
+import { markLink } from "@/lib/source";
 import { POST, SETTLED, drawPost, gatherPost, postPicture, postVideo, videoType } from "@/lib/tiktok-post";
 
 /*
@@ -153,7 +154,7 @@ function Maker({ target, caption, onShared }: { target: ShareTarget; caption: st
         size="touch-sm"
         className="w-full"
         onClick={async () => {
-          if (!(await copyText(target.url))) return void toast.error("Couldn’t copy");
+          if (!(await copyText(markLink(target.url, "tt")))) return void toast.error("Couldn’t copy");
           onShared();
           toast.copied("Link copied");
         }}

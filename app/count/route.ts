@@ -4,6 +4,7 @@ import { countInShop, countOne } from "@/lib/server/counts";
 import { query } from "@/lib/server/db/client";
 import { clientIp } from "@/lib/server/request";
 import { currentSeller } from "@/lib/server/seller-session";
+import { isSource } from "@/lib/source";
 
 /**
  * Where lib/count.ts reports. Anyone can call it, so these are estimates for the owner to
@@ -43,9 +44,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!fromThisSite(request) || BOTS.test(request.headers.get("user-agent") ?? "") || tooMany(await clientIp())) return done();
   const body = await request.text();
   if (body.length > 500) return done();
-  let slug: unknown, steps: unknown;
+  let slug: unknown, steps: unknown, source: unknown;
   try {
-    ({ slug, steps } = JSON.parse(body));
+    ({ slug, steps, source } = JSON.parse(body));
   } catch {
     return done();
   }
@@ -53,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const [seller, admin] = await Promise.all([currentSeller(), isAdmin()]);
     if (admin) return done();
-    if (slug) await countInShop(query, slug, steps.filter((s) => s !== "front"), seller?.id ?? null);
+    if (slug) await countInShop(query, slug, steps.filter((s) => s !== "front"), seller?.id ?? null, isSource(source) ? source : "unknown");
     else if (steps.includes("front") && !seller) await countOne(query, "front");
   } catch (err) {
     console.error("count failed", (err as Error).message);

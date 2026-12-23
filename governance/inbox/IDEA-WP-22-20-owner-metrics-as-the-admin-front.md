@@ -36,7 +36,11 @@ the site counted what customers do.
 - **One word for it all:** Growing, Slipping, Mixed, Steady, or Too early to tell. A number only counts as moved
   when the change is bigger than chance would often make it, and only full days are compared.
 
-Counting is by daily totals (table `daily_counts`: day, event, shop, hits). The customer's browser remembers what
+- **Where shop visitors come from** (founder, 2026-12-23: "Add visitor sources"): visitors and buyers for each app.
+  Links from Katalog's share buttons and the QR code carry a mark (`?wa`, `?ig`, `?tt`, `?fb`, `?x`, `?tg`, `?qr`),
+  taken off the address once read. The rest is worked out in the browser; only one name from a fixed list is sent.
+
+Counting is by daily totals (table `daily_counts`: day, event, shop, source, hits). The customer's browser remembers what
 it already counted that day, so no cookie, id, address or device is sent or kept. Addresses are held in memory for
 ten minutes at most, only to stop floods. Signed-in sellers in their own shop, the admin and bots are left out.
 
@@ -57,13 +61,13 @@ None external.
 
 ## What I did meanwhile
 
-Built it: `db/migrations/0002_daily_counts.sql`, `lib/count.ts`, `lib/metrics.ts`, `lib/server/counts.ts`,
+Built it: `db/migrations/0002_daily_counts.sql`, `db/migrations/0004_visit_sources.sql`, `lib/source.ts`, `lib/count.ts`, `lib/metrics.ts`, `lib/server/counts.ts`,
 `lib/server/db/metrics.ts`, `app/count/route.ts`, `instrumentation.ts`, `components/admin/metrics.tsx`,
 `components/admin/day-chart.tsx` and `app/admin/(panel)/page.tsx`, marked `GATE: IDEA-WP-22-20`. `/terms` now says
-that visits are counted.
+that visits are counted, and which app they came from.
 
 For the founder: whether to count the naira value of carts sent to WhatsApp (left out, because it comes close to
-an order record), and whether to count where visitors come from.
+an order record).
 
 ## Recommendation
 

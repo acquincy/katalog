@@ -71,7 +71,7 @@ const DATA = [
     lines: [
       "You don’t need an account. Your cart stays in your own browser, and we don’t ask for your name, number or address.",
       "What you send the seller goes through WhatsApp, not through us.",
-      "We count how many people visit a shop, add to a cart or tap through to the seller. We keep only the totals for each day, nothing about you. Your browser remembers what it has counted that day.",
+      "We count how many people visit a shop, which app they came from, and how many add to a cart or tap through to the seller. We keep only the totals for each day, nothing about you. Your browser remembers what it has counted that day.",
     ],
   },
   {

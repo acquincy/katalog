@@ -18,7 +18,7 @@ One row per idea file in `governance/inbox/` or `governance/reviewed/`.
 ## Ledger
 
 <!-- gate:register:begin -->
-_72 idea(s): 40 reviewed, 6 parked, 26 submitted. Generated 2026-12-23T14:31:10Z by `node tools/gate.mjs register`._
+_72 idea(s): 40 reviewed, 6 parked, 26 submitted. Generated 2026-12-23T15:12:47Z by `node tools/gate.mjs register`._
 
 | ID | Title | Origin | WP | Type | Spec refs | Status | Verdict | Outcome | Date |
 |---|---|---|---|---|---|---|---|---|---|
