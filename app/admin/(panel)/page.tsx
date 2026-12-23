@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { DayChart } from "@/components/admin/day-chart";
-import { Facts, Funnel, PeriodPicker, PulseTile, VerdictCard } from "@/components/admin/metrics";
+import { Facts, Funnel, PeriodPicker, PulseTile, Sources, VerdictCard } from "@/components/admin/metrics";
 import { Empty, Panel, PanelSkeleton } from "@/components/admin/parts";
 import { bars, PERIODS, periodFrom, share, verdictOf } from "@/lib/metrics";
 import { getMetrics } from "@/lib/server/admin";
@@ -67,9 +67,14 @@ async function Overview({ searchParams }: { searchParams: Search }) {
         <Panel title="How far new sellers get">
           <Funnel steps={m.sellerSteps} empty="No new sellers in this period" />
         </Panel>
-        <Panel title="How far customers get">
-          <Funnel steps={m.customerSteps} empty="No shop visitors in this period" />
-        </Panel>
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <Panel title="How far customers get">
+            <Funnel steps={m.customerSteps} empty="No shop visitors in this period" />
+          </Panel>
+          <Panel title="Where shop visitors come from" className="flex-1">
+            <Sources rows={m.sources} />
+          </Panel>
+        </div>
 
         <Panel title="Best shops">
           {m.top.length === 0 ? (

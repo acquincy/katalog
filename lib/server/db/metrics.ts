@@ -27,7 +27,7 @@ export async function readMetrics(q: Query, days: PeriodDays): Promise<Metrics> 
   // What is not compared with anything takes in today too, so a new site shows life at once.
   const andToday = (on: string) => `${on} >= ${TODAY} - $1::int`;
 
-  const [[clock], events, daily, [joined], [active], [steps], [back], quiet, top, [totals], [problems]] = await Promise.all([
+  const [[clock], events, daily, [joined], [active], [steps], [back], quiet, sources, top, [totals], [problems]] = await Promise.all([
     q<{ last: string; counting: string | null; first_seller: string | null; first_line: string | null; prev: string; fortnight: string }>(
       `SELECT (${TODAY} - 1)::text AS last, (${TODAY} - 2 * $1::int)::text AS prev, (${TODAY} - 14)::text AS fortnight,
               (SELECT min(day)::text FROM daily_counts) AS counting,
@@ -80,6 +80,11 @@ export async function readMetrics(q: Query, days: PeriodDays): Promise<Metrics> 
            FROM shops s WHERE ${UP})
        SELECT id, name, slug, last_seen::text AS last_seen, (count(*) OVER ())::int AS total
          FROM seen WHERE last_seen < ${TODAY} - 14 ORDER BY last_seen DESC, name LIMIT 5`),
+    q<Metrics["sources"][number]>(
+      `SELECT c.source, (COALESCE(sum(c.hits) FILTER (WHERE c.event = 'visit'), 0))::int AS visitors,
+              (COALESCE(sum(c.hits) FILTER (WHERE c.event = 'reached'), 0))::int AS reached
+         FROM daily_counts c WHERE c.source <> '' AND ${andToday("c.day")}
+        GROUP BY c.source ORDER BY c.source = 'unknown', visitors DESC, reached DESC, c.source`, P),
     q<ShopLine & { visitors: number; reached: number }>(
       `SELECT s.id, s.name, s.slug, (COALESCE(sum(c.hits) FILTER (WHERE c.event = 'visit'), 0))::int AS visitors,
               (COALESCE(sum(c.hits) FILTER (WHERE c.event = 'reached'), 0))::int AS reached
@@ -134,6 +139,7 @@ export async function readMetrics(q: Query, days: PeriodDays): Promise<Metrics> 
       clock.counting !== null && clock.counting <= clock.fortnight
         ? { count: quiet[0]?.total ?? 0, shops: quiet.map(({ id, name, slug, last_seen }) => ({ id, name, slug, lastSeen: last_seen })) }
         : null,
+    sources,
     top,
     totals,
     problems: { errors: sofar("error"), reported: problems.reported },

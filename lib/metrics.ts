@@ -1,3 +1,5 @@
+import type { Source } from "./source";
+
 /**
  * How Katalog itself is doing, for its owner. Pure: what the numbers mean, with the database
  * left to lib/server/db/metrics.ts. GATE: IDEA-WP-22-20
@@ -97,7 +99,7 @@ export type Metrics = {
   sellers: Pulse;
   active: Pulse;
   daily: { visitors: Record<string, number>; reached: Record<string, number> };
-  /** these, `top` and `problems` take in today as well */
+  /** these, `sources`, `top` and `problems` take in today as well */
   customerSteps: FunnelStep[];
   /** front page and sign-ups started, then how far the sellers who joined in this period have got */
   sellerSteps: FunnelStep[];
@@ -105,6 +107,8 @@ export type Metrics = {
   cameBack: { joined: number; back: number };
   /** null until there are two weeks of counts to say so */
   quiet: { count: number; shops: (ShopLine & { lastSeen: string })[] } | null;
+  /** most visitors first, the unknown last */
+  sources: { source: Source; visitors: number; reached: number }[];
   top: (ShopLine & { visitors: number; reached: number })[];
   totals: { sellers: number; shops: number; products: number; shared: number };
   problems: { errors: number; reported: number };

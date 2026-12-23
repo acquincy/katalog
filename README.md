@@ -77,7 +77,8 @@ hours; setting a new password signs every browser out.
 
 - **Overview** says how Katalog itself is doing (`lib/metrics.ts` has the rules, `lib/server/db/metrics.ts` the queries). Visits and
   taps come from `lib/count.ts` as daily totals (table `daily_counts`), with nothing about the person. They are estimates: never
-  decide or charge anything by them.
+  decide or charge anything by them. Each visit also says which app it came from (`lib/source.ts`): links made by Katalog's own
+  share buttons carry a mark such as `?wa`, and the rest is read from the browser.
 - **Activity** records every change a seller makes (table `audit_log`). It is written inside `mutate()` in
   `lib/server/store.ts`, so a new kind of edit is recorded without extra code.
 - **Review** lists what the checks in `lib/content-check.ts` flagged. They read words, links, numbers and prices, not photos,

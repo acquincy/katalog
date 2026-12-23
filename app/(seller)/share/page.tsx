@@ -7,6 +7,7 @@ import { ShopAvatar } from "@/components/shop-avatar";
 import { shopPath, shopShareTarget } from "@/lib/catalog";
 import { getOrigin, isLocalOnly } from "@/lib/server/origin";
 import { requireShopData } from "@/lib/server/session";
+import { markLink } from "@/lib/source";
 
 export const metadata: Metadata = { title: "Share" };
 
@@ -25,7 +26,7 @@ export default function SharePage() {
 async function Share() {
   const [{ shop, products }, origin] = await Promise.all([requireShopData(), getOrigin()]);
   // H keeps the code readable with the shop's photo over its middle.
-  const qr = await QRCode.toDataURL(`${origin}${shopPath(shop)}`, {
+  const qr = await QRCode.toDataURL(markLink(`${origin}${shopPath(shop)}`, "qr"), {
     width: 720,
     margin: 0,
     errorCorrectionLevel: "H",

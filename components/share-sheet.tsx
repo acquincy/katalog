@@ -17,6 +17,7 @@ import { FacebookGlyph, InstagramGlyph, TelegramGlyph, TikTokGlyph, WhatsAppGlyp
 import { TikTokSheet } from "@/components/tiktok-sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { mediaPath, tiktokCaption, type ShareTarget } from "@/lib/catalog";
+import { markLink, type Mark } from "@/lib/source";
 import { cn } from "@/lib/utils";
 
 // Tell the server once per visit that the seller has started sharing.
@@ -100,6 +101,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
   // The seller edits the words only; the link rides along at the end, unseen.
   const [words, setWords] = useState(() => target.caption.replace(target.url, "").trimEnd());
   const caption = `${words} ${target.url}`;
+  const captionFor = (mark: Mark) => `${words} ${markLink(target.url, mark)}`;
   const canNativeShare = useCanNativeShare();
   const [busy, setBusy] = useState(false);
   const [tiktok, setTiktok] = useState(false);
@@ -129,7 +131,7 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
 
   async function instagram() {
     reportShared();
-    const copied = await copyText(caption);
+    const copied = await copyText(captionFor("ig"));
     const file = await photoFile(target);
     if (file) downloadFile(file);
     toast.success(copied ? "Caption copied" : "Ready for Instagram", {
@@ -165,19 +167,19 @@ export function SharePanel({ target, className }: { target: ShareTarget; classNa
       <AppRow
         className="mx-auto w-full max-w-sm"
         apps={[
-          { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(caption)}`) },
+          { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(captionFor("wa"))}`) },
           { label: "Instagram", icon: <InstagramGlyph className={GLYPH} />, onClick: instagram },
           { label: "TikTok", icon: <TikTokGlyph className={GLYPH} />, onClick: () => setTiktok(true) },
           {
             label: "Facebook",
             icon: <FacebookGlyph className={GLYPH} />,
-            onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
+            onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(markLink(target.url, "fb"))}`),
           },
-          { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
+          { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(captionFor("x"))}`) },
           {
             label: "Telegram",
             icon: <TelegramGlyph className={GLYPH} />,
-            onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
+            onClick: () => open(`https://t.me/share/url?url=${enc(markLink(target.url, "tg"))}&text=${enc(target.title)}`),
           },
         ]}
       />
@@ -311,6 +313,7 @@ export function ShareCard({
   const [tiktok, setTiktok] = useState(false);
   const enc = encodeURIComponent;
   const caption = target.caption;
+  const captionFor = (mark: Mark) => caption.replace(target.url, () => markLink(target.url, mark));
 
   const open = (href: string) => {
     reportShared();
@@ -355,13 +358,13 @@ export function ShareCard({
         <AppRow
           className="mt-auto w-full max-w-sm pt-6"
           apps={[
-            { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(caption)}`) },
+            { label: "WhatsApp", main: true, icon: <WhatsAppGlyph className={GLYPH} />, onClick: () => open(`https://wa.me/?text=${enc(captionFor("wa"))}`) },
             {
               label: "Instagram",
               icon: <InstagramGlyph className={GLYPH} />,
               onClick: async () => {
                 reportShared();
-                const ok = await copyText(caption);
+                const ok = await copyText(captionFor("ig"));
                 toast.success(ok ? "Caption copied" : "Open Instagram", { description: "Paste in your bio" });
               },
             },
@@ -369,13 +372,13 @@ export function ShareCard({
             {
               label: "Facebook",
               icon: <FacebookGlyph className={GLYPH} />,
-              onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(target.url)}`),
+              onClick: () => open(`https://www.facebook.com/sharer/sharer.php?u=${enc(markLink(target.url, "fb"))}`),
             },
-            { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(caption)}`) },
+            { label: "X", icon: <XGlyph className="size-[56%]" />, onClick: () => open(`https://x.com/intent/post?text=${enc(captionFor("x"))}`) },
             {
               label: "Telegram",
               icon: <TelegramGlyph className={GLYPH} />,
-              onClick: () => open(`https://t.me/share/url?url=${enc(target.url)}&text=${enc(target.title)}`),
+              onClick: () => open(`https://t.me/share/url?url=${enc(markLink(target.url, "tg"))}&text=${enc(target.title)}`),
             },
           ]}
         />

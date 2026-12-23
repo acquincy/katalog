@@ -1,3 +1,5 @@
+import { sourceOf, type Source } from "./source";
+
 /**
  * Counting what customers do, without knowing who they are. The browser remembers what it has
  * already counted today and tells the server only the first time, so the server can keep plain
@@ -17,13 +19,27 @@ const IMPLIES: Record<Step, Step[]> = {
 
 export const isStep = (value: unknown): value is Step => typeof value === "string" && Object.hasOwn(IMPLIES, value);
 
-export type Counted = { day: string; done: string[] };
+export type Counted = {
+  day: string;
+  done: string[];
+  /** where today's visit to each shop came from, so a buyer is counted for the app that brought them */
+  from?: Record<string, Source>;
+};
 
 /** What is new today, and what to remember. `slug` is the shop; "" is the site's own front page. */
-export function newSteps(seen: Counted | null, day: string, slug: string, step: Step): { steps: Step[]; next: Counted } {
-  const done = seen?.day === day ? seen.done : [];
+export function newSteps(
+  seen: Counted | null,
+  day: string,
+  slug: string,
+  step: Step,
+  source: Source = "unknown",
+): { steps: Step[]; source: Source; next: Counted } {
+  const today = seen?.day === day ? seen : null;
+  const done = today?.done ?? [];
+  const from = { ...today?.from };
+  from[slug] ??= source;
   const steps = IMPLIES[step].filter((s) => !done.includes(`${slug}:${s}`));
-  return { steps, next: { day, done: [...done, ...steps.map((s) => `${slug}:${s}`)] } };
+  return { steps, source: from[slug], next: { day, done: [...done, ...steps.map((s) => `${slug}:${s}`)], from } };
 }
 
 const KEY = "katalog:counted";
@@ -42,7 +58,8 @@ function read(): Counted | null {
 /** Never gets in the way: if it cannot count, the page carries on. */
 export function count(slug: string, step: Step): void {
   try {
-    const { steps, next } = newSteps(read(), lagosDay.format(new Date()), slug, step);
+    const came = sourceOf({ href: window.location.href, referrer: document.referrer, userAgent: navigator.userAgent });
+    const { steps, source, next } = newSteps(read(), lagosDay.format(new Date()), slug, step, came);
     if (steps.length === 0) return;
     memory = next;
     try {
@@ -51,7 +68,7 @@ export function count(slug: string, step: Step): void {
       // remembered in `memory` until the page is closed
     }
     // a beacon still arrives when the tap leaves for WhatsApp
-    navigator.sendBeacon("/count", JSON.stringify({ slug, steps }));
+    navigator.sendBeacon("/count", JSON.stringify({ slug, steps, source }));
   } catch {
     // a missed count is not worth an error
   }

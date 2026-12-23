@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Empty } from "@/components/admin/parts";
-import { biggestDrop, PERIODS, share, trendOf, trendWords, type FunnelStep, type PeriodDays, type Pulse, type Verdict } from "@/lib/metrics";
+import { biggestDrop, PERIODS, share, trendOf, trendWords, type FunnelStep, type Metrics, type PeriodDays, type Pulse, type Verdict } from "@/lib/metrics";
+import { SOURCES } from "@/lib/source";
 import { cn } from "@/lib/utils";
 
 /** The pieces of the owner's front page. GATE: IDEA-WP-22-20 */
@@ -91,6 +92,39 @@ export function Funnel({ steps, empty }: { steps: FunnelStep[]; empty: string })
           </li>
         ))}
       </ol>
+    </>
+  );
+}
+
+/** Which apps bring visitors, and which of those bring buyers. */
+export function Sources({ rows }: { rows: Metrics["sources"] }) {
+  const all = rows.reduce((sum, r) => sum + r.visitors, 0);
+  if (all === 0) return <Empty>No visitors with a source yet</Empty>;
+  return (
+    <>
+      <table className="w-full text-[15px]">
+        <thead className="text-left text-sm text-muted-foreground">
+          <tr>
+            <th className="pb-2 font-normal">From</th>
+            <th className="pb-2 pl-3 text-right font-normal">Visitors</th>
+            <th className="pb-2 pl-3 text-right font-normal">Share</th>
+            <th className="pb-2 pl-3 text-right font-normal">Buyers</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {rows.map((r) => (
+            <tr key={r.source}>
+              <th scope="row" className="py-2 text-left font-semibold">
+                {SOURCES[r.source]}
+              </th>
+              <td className="pl-3 text-right tabular-nums">{n(r.visitors)}</td>
+              <td className="pl-3 text-right text-muted-foreground tabular-nums">{share(r.visitors, all)}</td>
+              <td className="pl-3 text-right font-semibold tabular-nums">{n(r.reached)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-3 text-[13px] leading-snug text-muted-foreground">Today included. Unknown is mostly copied links: the app did not say.</p>
     </>
   );
 }

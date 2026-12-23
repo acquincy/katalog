@@ -1,20 +1,21 @@
 import type { Step } from "../count";
+import type { Source } from "../source";
 import { database, type Query } from "./db/client";
 
 /** Daily totals, table daily_counts. No row is ever about a person. GATE: IDEA-WP-22-20 */
 
 const TODAY = "(now() AT TIME ZONE 'Africa/Lagos')::date";
-const ADD = "ON CONFLICT (day, event, shop_id) DO UPDATE SET hits = daily_counts.hits + 1";
+const ADD = "ON CONFLICT (day, event, shop_id, source) DO UPDATE SET hits = daily_counts.hits + 1";
 
 /** What a customer did in a shop. A seller looking at their own shop is not a customer. */
-export async function countInShop(q: Query, slug: string, steps: Step[], sellerId: string | null): Promise<void> {
+export async function countInShop(q: Query, slug: string, steps: Step[], sellerId: string | null, source: Source = "unknown"): Promise<void> {
   await q(
-    `INSERT INTO daily_counts (day, event, shop_id, hits)
-     SELECT ${TODAY}, e.event, s.id, 1
+    `INSERT INTO daily_counts (day, event, shop_id, source, hits)
+     SELECT ${TODAY}, e.event, s.id, CASE WHEN e.event IN ('visit', 'reached') THEN $4 ELSE '' END, 1
        FROM unnest($2::text[]) AS e(event), shop_slugs u JOIN shops s ON s.id = u.shop_id
       WHERE u.slug = $1 AND s.seller_id IS DISTINCT FROM $3::uuid
      ${ADD}`,
-    [slug.toLowerCase(), [...new Set(steps)], sellerId],
+    [slug.toLowerCase(), [...new Set(steps)], sellerId, source],
   );
 }
 

@@ -62,9 +62,17 @@ describe("counting once a day in each browser", () => {
     expect(second.steps).toEqual(["buy", "reached"]);
     expect(newSteps(second.next, D, "amaka-styles", "reached").steps).toEqual([]);
   });
+  it("credits a buyer to the app that brought them, until tomorrow", () => {
+    const visit = newSteps(null, D, "amaka-styles", "visit", "whatsapp");
+    expect(newSteps(visit.next, D, "amaka-styles", "buy", "unknown").source).toBe("whatsapp");
+    expect(newSteps(visit.next, D, "other", "visit", "tiktok").source).toBe("tiktok");
+    expect(newSteps(visit.next, "2026-12-24", "amaka-styles", "visit", "qr").source).toBe("qr");
+    // a browser that counted before sources were kept
+    expect(newSteps({ day: D, done: ["amaka-styles:visit"] }, D, "amaka-styles", "reached", "x")).toMatchObject({ steps: ["reached"], source: "x" });
+  });
   it("starts again tomorrow and in another shop", () => {
     const { next } = newSteps(null, D, "amaka-styles", "visit");
     expect(newSteps(next, D, "other", "visit").steps).toEqual(["visit"]);
-    expect(newSteps(next, "2026-12-24", "amaka-styles", "visit")).toEqual({ steps: ["visit"], next: { day: "2026-12-24", done: ["amaka-styles:visit"] } });
+    expect(newSteps(next, "2026-12-24", "amaka-styles", "visit")).toMatchObject({ steps: ["visit"], next: { day: "2026-12-24", done: ["amaka-styles:visit"] } });
   });
 });
