@@ -57,7 +57,7 @@ const DATA = [
       "Your password, scrambled so nobody can read it, not even us.",
       "Feedback you send us, and our reply.",
       "When you open an account or set a new password, Cloudflare checks that you’re a person and not a robot. It sees your internet address and browser to do that.",
-      "Companies we pay to run Katalog hold this for us: Vercel (the site), Neon (the records), Cloudflare (the pictures) and Resend (our emails).",
+      "Companies we pay to run Katalog hold this for us: Vercel (the site), Neon (the records), Supabase (the pictures) and Resend (our emails).",
       "A record of what you add, change or delete in your shop, so we can keep the site safe.",
       "If you stop using Katalog, we keep all of this.",
     ],

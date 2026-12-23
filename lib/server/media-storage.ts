@@ -4,7 +4,7 @@ import { AwsClient } from "aws4fetch";
 import { DATA_DIR } from "./files";
 
 /**
- * Where uploaded photos are kept: a private Cloudflare R2 bucket when its keys are set,
+ * Where uploaded photos are kept: a private bucket (Supabase Storage, over S3) when its keys are set,
  * otherwise a folder on this machine. Customers never reach the bucket itself: /media/<name>
  * reads from here, so a photo that was taken down stays down. GATE: IDEA-WP-22-19
  */
@@ -69,14 +69,21 @@ export function photoPixels(b: Uint8Array): number | null {
 type Bucket = { client: AwsClient; url: (name: string) => string };
 
 function bucket(): Bucket | null {
-  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET } = process.env;
-  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET) {
-    if (process.env.VERCEL) throw new Error("The R2_* settings are missing: photos have nowhere to go (docs/GO-LIVE.md).");
+  const { PHOTOS_S3_ENDPOINT, PHOTOS_S3_REGION, PHOTOS_S3_ACCESS_KEY_ID, PHOTOS_S3_SECRET_ACCESS_KEY, PHOTOS_S3_BUCKET } = process.env;
+  if (!PHOTOS_S3_ENDPOINT || !PHOTOS_S3_REGION || !PHOTOS_S3_ACCESS_KEY_ID || !PHOTOS_S3_SECRET_ACCESS_KEY || !PHOTOS_S3_BUCKET) {
+    if (process.env.VERCEL) throw new Error("The PHOTOS_S3_* settings are missing: photos have nowhere to go (docs/GO-LIVE.md).");
     return null;
   }
+  const base = `${PHOTOS_S3_ENDPOINT.replace(/\/+$/, "")}/${PHOTOS_S3_BUCKET}`;
   return {
-    client: new AwsClient({ accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, service: "s3", region: "auto", retries: 2 }),
-    url: (name) => `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${R2_BUCKET}/photos/${name}`,
+    client: new AwsClient({
+      accessKeyId: PHOTOS_S3_ACCESS_KEY_ID,
+      secretAccessKey: PHOTOS_S3_SECRET_ACCESS_KEY,
+      service: "s3",
+      region: PHOTOS_S3_REGION,
+      retries: 2,
+    }),
+    url: (name) => `${base}/photos/${name}`,
   };
 }
 
@@ -85,25 +92,25 @@ const localFile = (name: string) => path.join(/*turbopackIgnore: true*/ DATA_DIR
 export async function putPhoto(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
   const ext = photoExt(name);
   if (!ext) throw new Error("not a photo name");
-  const r2 = bucket();
-  if (!r2) {
+  const store = bucket();
+  if (!store) {
     await fs.mkdir(path.dirname(localFile(name)), { recursive: true });
     return fs.writeFile(localFile(name), bytes);
   }
-  const response = await r2.client.fetch(r2.url(name), {
+  const response = await store.client.fetch(store.url(name), {
     method: "PUT",
     body: bytes,
     headers: { "Content-Type": PHOTO_TYPES[ext], "Content-Length": String(bytes.byteLength) },
     signal: AbortSignal.timeout(20_000),
   });
-  if (!response.ok) throw new Error(`R2 refused a photo: ${response.status}`);
+  if (!response.ok) throw new Error(`the photo bucket refused a photo: ${response.status}`);
 }
 
 /** null when there is no such photo. */
 export async function getPhoto(name: string): Promise<Uint8Array<ArrayBuffer> | null> {
   if (!photoExt(name)) return null;
-  const r2 = bucket();
-  if (!r2) {
+  const store = bucket();
+  if (!store) {
     try {
       return new Uint8Array(await fs.readFile(localFile(name)));
     } catch (err) {
@@ -111,9 +118,9 @@ export async function getPhoto(name: string): Promise<Uint8Array<ArrayBuffer> | 
       throw err;
     }
   }
-  const response = await r2.client.fetch(r2.url(name), { signal: AbortSignal.timeout(15_000) });
+  const response = await store.client.fetch(store.url(name), { signal: AbortSignal.timeout(15_000) });
   if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`R2 would not give a photo: ${response.status}`);
+  if (!response.ok) throw new Error(`the photo bucket would not give a photo: ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
 

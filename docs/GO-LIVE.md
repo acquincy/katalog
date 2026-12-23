@@ -7,7 +7,7 @@ another, and pointing the domain, `mykatalog.store`. Do the steps in this order.
 |---|---|---|
 | Vercel | Runs the site | Pro plan. The free Hobby plan is for non-commercial use only |
 | Neon | The database: sellers, shops, products, feedback | Has a free plan |
-| Cloudflare R2 | Keeps the product photos | First 10 GB a month free. It may ask for a card |
+| Supabase Storage | Keeps the product photos | Free: 1 GB, and 5 GB of downloads a month. No card |
 | Cloudflare Turnstile | Stops robots from signing up and using up your emails | Free |
 | Resend | Sends emails, and gives you `hello@mykatalog.store` | Free: 100 emails a day, 3,000 a month |
 | Hostinger | Keeps the domain | Already paid |
@@ -17,7 +17,7 @@ another, and pointing the domain, `mykatalog.store`. Do the steps in this order.
 ## 1. Vercel
 
 > Done on 2026-12-23: the project `katalog` exists, follows `main`, and has the domain and the settings
-> `KATALOG_PUBLIC_URL`, `R2_BUCKET` and `KATALOG_EMAIL_FROM`. Every push to `main` goes live by itself.
+> `KATALOG_PUBLIC_URL`, `PHOTOS_S3_BUCKET` and `KATALOG_EMAIL_FROM`. Every push to `main` goes live by itself.
 
 1. The code has to be on GitHub first: commit it and push it.
 2. On vercel.com choose **Add New > Project** and pick the `katalog` repository. Leave the build settings as they
@@ -36,20 +36,24 @@ another, and pointing the domain, `mykatalog.store`. Do the steps in this order.
 
 The tables are made during the next deploy.
 
-## 3. Photos (Cloudflare R2)
+## 3. Photos (Supabase Storage)
 
-1. On dash.cloudflare.com open **R2** and choose **Create bucket**. Name it `katalog-photos`.
-   Leave public access **off**: the site hands photos out itself, so a photo you take down really is gone.
-2. Open **Manage R2 API Tokens > Create API token**. Permission: **Object Read & Write**. Apply it to
-   `katalog-photos` only.
-3. Copy these into Vercel (step 6): the Access Key ID, the Secret Access Key, and the Account ID.
+1. On supabase.com make a project just for this, called `katalog`, in **Frankfurt (eu-central-1)**. Its keys open every
+   bucket in the project, so do not share a project with another app. The free plan allows two active projects.
+2. Open **Storage > New bucket**. Name it `katalog-photos`. Leave **Public bucket** off: the site hands photos out
+   itself, so a photo you take down really is gone.
+3. Open the Storage **S3** settings, turn the S3 connection on, and make a **new access key**.
+4. Copy these into Vercel (step 6): the endpoint, the region, the Access Key ID and the Secret Access Key.
    The secret is shown once.
 
-The domain does not have to move to Cloudflare.
+**The free plan pauses a project after about a week with little activity**, and photos stop showing until you press
+**Resume project**. Supabase emails a warning first. A paid project is never paused.
 
 ## 4. The robot check (Cloudflare Turnstile)
 
-1. In the same Cloudflare account open **Turnstile > Add widget**.
+> Done on 2026-12-23: the widget `Katalog sign-up` exists. Its two keys still have to go into Vercel.
+
+1. On dash.cloudflare.com open **Turnstile > Add widget**. The domain does not have to move to Cloudflare.
 2. Hostname: `mykatalog.store`. Mode: **Managed**.
 3. Copy the **site key** and the **secret key** into Vercel (step 6).
 
@@ -84,10 +88,11 @@ The domain does not have to move to Cloudflare.
 | Name | Value |
 |---|---|
 | `KATALOG_PUBLIC_URL` | `https://mykatalog.store` (no slash at the end) |
-| `R2_ACCOUNT_ID` | from step 3 |
-| `R2_ACCESS_KEY_ID` | from step 3 |
-| `R2_SECRET_ACCESS_KEY` | from step 3 |
-| `R2_BUCKET` | `katalog-photos` |
+| `PHOTOS_S3_ENDPOINT` | from step 3, ends in `/storage/v1/s3` |
+| `PHOTOS_S3_REGION` | from step 3 |
+| `PHOTOS_S3_ACCESS_KEY_ID` | from step 3 |
+| `PHOTOS_S3_SECRET_ACCESS_KEY` | from step 3 |
+| `PHOTOS_S3_BUCKET` | `katalog-photos` |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | the site key from step 4 |
 | `TURNSTILE_SECRET` | the secret key from step 4 |
 | `RESEND_API_KEY` | from step 5 |
@@ -106,6 +111,8 @@ Then open `.env.local`, copy what comes after `KATALOG_ADMIN_PASSWORD_HASH=` and
 Optional: `KATALOG_EMAIL_REPLY_TO`, if answers to our emails should go somewhere other than `hello@`.
 
 ## 7. The domain
+
+> Done on 2026-12-23: both records below are in Hostinger.
 
 1. In Vercel open **Settings > Domains** and add `mykatalog.store` and `www.mykatalog.store`.
    Make `mykatalog.store` the main one, with `www` redirecting to it.
@@ -145,7 +152,7 @@ pnpm shop:import .data/web/db.json you@example.com
 ```
 
 Open `/forgot-password` with that email to set its password. This copies into the database on this computer. To copy
-into the live one instead, `.env.local` needs the live `DATABASE_URL` and `R2_*` values while it runs; take them out
+into the live one instead, `.env.local` needs the live `DATABASE_URL` and `PHOTOS_S3_*` values while it runs; take them out
 again afterwards.
 
 ## Good to know

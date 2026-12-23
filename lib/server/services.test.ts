@@ -101,17 +101,17 @@ describe("photos", () => {
   });
 
   it("go to the private bucket with a signature, and never fall back to a folder on Vercel", async () => {
-    for (const [k, v] of Object.entries({ R2_ACCOUNT_ID: "acc", R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "secret", R2_BUCKET: "photos-test" })) vi.stubEnv(k, v);
+    for (const [k, v] of Object.entries({ PHOTOS_S3_ENDPOINT: "https://ref.storage.supabase.co/storage/v1/s3/", PHOTOS_S3_REGION: "eu-central-1", PHOTOS_S3_ACCESS_KEY_ID: "id", PHOTOS_S3_SECRET_ACCESS_KEY: "secret", PHOTOS_S3_BUCKET: "photos-test" })) vi.stubEnv(k, v);
     const fetch = vi.fn(async (request: Request) => (request.method === "PUT" ? new Response() : new Response("no", { status: 404 })));
     vi.stubGlobal("fetch", fetch);
     await putPhoto(NAME, JPG);
     const request = fetch.mock.calls[0][0];
-    expect(request.url).toBe(`https://acc.r2.cloudflarestorage.com/photos-test/photos/${NAME}`);
-    expect(request.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 Credential=id\/\d{8}\/auto\/s3/);
+    expect(request.url).toBe(`https://ref.storage.supabase.co/storage/v1/s3/photos-test/photos/${NAME}`);
+    expect(request.headers.get("authorization")).toMatch(/^AWS4-HMAC-SHA256 Credential=id\/\d{8}\/eu-central-1\/s3/);
     expect(await getPhoto(NAME)).toBeNull();
-    vi.stubEnv("R2_BUCKET", "");
+    vi.stubEnv("PHOTOS_S3_BUCKET", "");
     vi.stubEnv("VERCEL", "1");
-    await expect(getPhoto(NAME)).rejects.toThrow("R2_");
+    await expect(getPhoto(NAME)).rejects.toThrow("PHOTOS_S3_");
   });
 });
 

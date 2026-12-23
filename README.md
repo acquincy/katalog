@@ -59,7 +59,7 @@ To try it on a phone on the same Wi-Fi, open the "Network" address `pnpm dev` pr
 | What | Online | On your machine |
 |---|---|---|
 | Data | Postgres (Neon), `DATABASE_URL` | Postgres inside the app (PGlite), `.data/web/postgres` |
-| Photos | A private Cloudflare R2 bucket | `.data/web/uploads` |
+| Photos | A private Supabase Storage bucket | `.data/web/uploads` |
 | Email | Resend | `.data/web/outbox` |
 | Robot check | Cloudflare Turnstile | Off |
 
@@ -88,7 +88,7 @@ hours; setting a new password signs every browser out.
 ## What this is not yet
 
 - **It is not online.** The accounts, keys and DNS in `docs/GO-LIVE.md` are still to be done, and the code has not
-  run against the real Neon, R2, Resend or Turnstile yet.
+  run against the real Supabase Storage, Resend or Turnstile yet.
 - **A seller cannot close their account.** The data of sellers who leave is kept (founder, 2026-12-23). What to do when
   someone asks for theirs to be erased is still open.
 - **WhatsApp is the only hand-off.** The cart opens the seller's WhatsApp chat; other DMs are not wired.

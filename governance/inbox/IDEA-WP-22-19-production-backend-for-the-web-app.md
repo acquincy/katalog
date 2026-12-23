@@ -32,7 +32,7 @@ keep, and sign-in was a walk-through that checked nothing (IDEA-WP-22-3).
 
 - **Postgres** for everything but photos. The founder named no database; Neon is proposed because Vercel offers
   it inside the project and it is plain Postgres, so it can be moved. Locally the same SQL runs in PGlite.
-- **Photos** in a private Cloudflare R2 bucket, read only through `/media/<name>`, so a photo that was taken
+- **Photos** in a private Supabase Storage bucket, read only through `/media/<name>`, so a photo that was taken
   down cannot be opened at the bucket's own address.
 - **Resend** sends every email from one business address.
 - **Real sign-in**: email and password (scrypt), a 6-digit emailed code, a reset for a forgotten password,
@@ -75,11 +75,12 @@ fields sent to customers; old counters cleared. The reviewer has not looked at t
 Feedback from someone who is not signed in is kept without a name or address (IDEA-WP-22-2: customers give no
 details), so only signed-in sellers can be answered.
 
-Decided by the founder, 2026-12-23: the domain is `mykatalog.store`; the data of sellers who leave is kept.
+Decided by the founder, 2026-12-23: the domain is `mykatalog.store`; the data of sellers who leave is kept; Neon is the
+database; photos are in Supabase Storage, not Cloudflare R2, which asks for a card.
 
 Open for the founder:
 
-1. Neon as the database, and Cloudflare Turnstile as the robot check.
+1. Cloudflare Turnstile as the robot check.
 2. What to do when a seller asks for their data to be erased. NDPA 2023 gives people a right to ask, and a seller
    cannot close their own account.
 3. The privacy wording on `/terms` names what is kept; it has still not been read by a lawyer.
