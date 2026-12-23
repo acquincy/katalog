@@ -3,10 +3,11 @@
 import { useSyncExternalStore } from "react";
 
 import type { CartLine } from "./cart-link";
+import { count as countStep } from "./count";
 
 /**
  * The customer's cart lives in their own browser (no login, no account) and
- * never reaches the server. Prices are not stored here: they always come
+ * never reaches the server; only that something was added is counted (lib/count.ts). Prices are not stored here: they always come
  * from the catalogue.
  */
 export type { CartLine };
@@ -72,6 +73,7 @@ export function useCart(slug: string) {
     lines,
     count: lines.reduce((sum, l) => sum + l.qty, 0),
     add(productId: string, variantId: string | null, qty: number) {
+      countStep(slug, "cart");
       const current = snapshot(slug);
       const existing = current.find((l) => same(l, productId, variantId));
       write(

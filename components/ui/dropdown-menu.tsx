@@ -31,7 +31,7 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
           className={cn(
-            "min-w-60 origin-(--transform-origin) rounded-xl bg-popover p-1.5 text-popover-foreground sticker outline-none transition-[transform,scale,opacity] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+            "min-w-60 origin-(--transform-origin) rounded-xl bg-popover p-1.5 text-popover-foreground sticker outline-none transition-[transform,scale,opacity] duration-200 ease-[cubic-bezier(0.3,1.4,0.5,1)] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:[transform:perspective(700px)_rotateX(-62deg)] data-starting-style:opacity-0 motion-reduce:transition-none",
             className
           )}
           {...props}
@@ -42,7 +42,7 @@ function DropdownMenuContent({
 }
 
 const itemClass =
-  "flex h-11 cursor-default items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none select-none data-highlighted:bg-secondary data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px] [&_svg:not([class*='text-'])]:text-muted-foreground"
+  "flex h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium outline-none select-none data-highlighted:bg-secondary data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px] [&_svg:not([class*='text-'])]:text-muted-foreground"
 
 function DropdownMenuItem({ className, ...props }: MenuPrimitive.Item.Props) {
   return (
@@ -64,7 +64,7 @@ function DropdownMenuLinkItem({
     <MenuPrimitive.LinkItem
       data-slot="dropdown-menu-link-item"
       closeOnClick={closeOnClick}
-      className={cn(itemClass, "cursor-pointer", className)}
+      className={cn(itemClass, className)}
       {...props}
     />
   )

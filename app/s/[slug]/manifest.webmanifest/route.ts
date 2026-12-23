@@ -3,7 +3,7 @@ import { getPublicShop } from "@/lib/server/store";
 
 /**
  * Each shop installs as its own app (IDEA-WP-22-4): a customer who adds it to
- * their home screen gets the shop's name and photo, and it opens on the shop.
+ * their home screen gets the shop's name under the K logo, and it opens on the shop.
  * GATE: IDEA-WP-22-4
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -12,11 +12,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   if (!data) return new Response("Not found", { status: 404 });
   const { shop } = data;
   const base = `/s/${shop.slug}`;
-  const icon = (size: number) => ({
-    src: `${base}/app-icon?size=${size}`,
+  // Every shop wears Katalog's K logo on the home screen; the label is the shop's name. GATE: IDEA-WP-22-6
+  const icon = (size: number, purpose: "any" | "maskable" = "any") => ({
+    src: `/pwa/icon?size=${size}${purpose === "maskable" ? "&maskable=1" : ""}`,
     sizes: `${size}x${size}`,
     type: "image/png",
-    purpose: "any" as const,
+    purpose,
   });
   const manifest: MetadataRoute.Manifest = {
     id: base,
@@ -29,9 +30,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     display: "standalone",
     orientation: "portrait",
     background_color: "#f3f0ff",
-    theme_color: "#f3f0ff",
+    theme_color: "#7350ec",
     categories: ["shopping"],
-    icons: [icon(192), icon(512)],
+    icons: [icon(192), icon(512), icon(512, "maskable")],
   };
   return Response.json(manifest, {
     headers: { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" },

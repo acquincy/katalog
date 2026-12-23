@@ -18,7 +18,7 @@ One row per idea file in `governance/inbox/` or `governance/reviewed/`.
 ## Ledger
 
 <!-- gate:register:begin -->
-_57 idea(s): 40 reviewed, 6 parked, 11 submitted. Generated 2026-12-21T13:33:39Z by `node tools/gate.mjs register`._
+_72 idea(s): 40 reviewed, 6 parked, 26 submitted. Generated 2026-12-23T14:31:10Z by `node tools/gate.mjs register`._
 
 | ID | Title | Origin | WP | Type | Spec refs | Status | Verdict | Outcome | Date |
 |---|---|---|---|---|---|---|---|---|---|
@@ -78,5 +78,20 @@ _57 idea(s): 40 reviewed, 6 parked, 11 submitted. Generated 2026-12-21T13:33:39Z
 | [IDEA-WP-22-3](inbox/IDEA-WP-22-3-web-app-sign-in-by-email.md) | Web app sign-in by email and password with email verification | founder | WP-22 | scope | §0.2 PR-3, D-08, D-12, D-19 | submitted |  |  | 2026-12-20 |
 | [IDEA-WP-22-4](inbox/IDEA-WP-22-4-web-app-redesign-purple-identity-pwa.md) | Web app redesign: purple identity, PWA, product categories and was-price | lead-engineer | WP-22 | improvement | IDEA-WP-22-1 | submitted |  |  | 2026-12-20 |
 | [IDEA-WP-22-5](inbox/IDEA-WP-22-5-web-app-sticker-design-product-categories.md) | Web app Sticker design, product categories with ready-made sizes, sold-out switch | lead-engineer | WP-22 | improvement | IDEA-WP-22-4 | submitted |  |  | 2026-12-21 |
+| [IDEA-WP-22-6](inbox/IDEA-WP-22-6-shops-use-the-katalog-k-logo.md) | Shops use the Katalog K logo for tab and home-screen icons | founder | WP-22 | improvement | IDEA-WP-22-4 | submitted |  |  | 2026-12-21 |
+| [IDEA-WP-22-7](inbox/IDEA-WP-22-7-landing-page-for-vendors-at-the.md) | Landing page for vendors at the site root, with a 3D shop scene | lead-engineer | WP-22 | improvement | IDEA-WP-22-5 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-8](inbox/IDEA-WP-22-8-the-landing-pages-3d-shop-feel.md) | The landing page's 3D shop feel on every screen, and posting to TikTok | lead-engineer | WP-22 | improvement | IDEA-WP-22-5, IDEA-WP-22-7 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-9](inbox/IDEA-WP-22-9-race-flag-in-place-of-the.md) | Race flag in place of the purple check | lead-engineer | WP-22 | improvement | IDEA-WP-22-5, IDEA-WP-22-7, IDEA-WP-22-8 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-10](inbox/IDEA-WP-22-10-bouncy-3d-shop-roof.md) | Bouncy 3D shop roof | lead-engineer | WP-22 | improvement | IDEA-WP-22-5, IDEA-WP-22-8 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-11](inbox/IDEA-WP-22-11-smooth-scrolling-on-every-phone.md) | Smooth scrolling on every phone | lead-engineer | WP-22 | improvement | IDEA-WP-22-7, IDEA-WP-22-9, IDEA-WP-22-10 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-12](inbox/IDEA-WP-22-12-morning-to-night-design-with-an.md) | Morning to night design with an arched signboard, no checks | founder | WP-22 | improvement | IDEA-WP-22-5, IDEA-WP-22-7, IDEA-WP-22-9 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-13](inbox/IDEA-WP-22-13-split-sign-in-screens-with-a.md) | Split sign-in screens with a 3D shop key | founder | WP-22 | improvement | IDEA-WP-22-5, IDEA-WP-22-8, IDEA-WP-22-12 | submitted |  |  | 2026-12-22 |
+| [IDEA-WP-22-14](inbox/IDEA-WP-22-14-solid-shop-sign-with-the-sellers.md) | Solid shop sign with the seller's picture, sized to the screen | founder | WP-22 | improvement | IDEA-WP-22-12 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-15](inbox/IDEA-WP-22-15-seller-home-is-three-big-buttons.md) | Seller home is three big buttons | founder | WP-22 | improvement | IDEA-WP-22-5 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-16](inbox/IDEA-WP-22-16-several-ways-to-view-the-products.md) | Several ways to view the products | founder | WP-22 | improvement | IDEA-WP-22-5 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-17](inbox/IDEA-WP-22-17-seller-home-is-a-dashboard-led.md) | Seller home is a dashboard led by the profile | founder | WP-22 | improvement | IDEA-WP-22-15, IDEA-WP-22-14, IDEA-WP-22-5 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-18](inbox/IDEA-WP-22-18-admin-dashboard-that-watches-what-sellers.md) | Admin dashboard that watches what sellers put on the site | founder | WP-22 | scope | IDEA-WP-22-1, IDEA-WP-22-2, IDEA-WP-22-3, §10, §13.6 rules 9 and 13 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-19](inbox/IDEA-WP-22-19-production-backend-for-the-web-app.md) | Production backend for the web app: Postgres, R2, Resend, real sign-in and feedback | founder | WP-22 | scope | IDEA-WP-22-1, IDEA-WP-22-3, IDEA-WP-22-18, §7.2, §10 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-20](inbox/IDEA-WP-22-20-owner-metrics-as-the-admin-front.md) | Owner metrics as the admin front page | founder | WP-22 | scope | §7.2 | submitted |  |  | 2026-12-23 |
 | [IDEA-AUDIT-1](reviewed/IDEA-AUDIT-1-week1-paas-staging-and-public-webhook-url.md) | Week-1 PaaS (staging + prod) not built; the real-phone demo has no public webhook URL | spec-auditor | WP-01 | scope | §14.3 line 5635, §13.1, §13.8, §13.9 line 5601 | reviewed | ALIGNED | [governance/BACKLOG.md](BACKLOG.md) | 2026-12-17 |
 <!-- gate:register:end -->

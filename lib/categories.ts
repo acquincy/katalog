@@ -10,17 +10,20 @@ export type ProductCategory = {
   measure: string;
   /** the ready-made options, smallest first; empty = sold as one piece */
   options: readonly string[];
+  /** shown in the empty "Add your own" box: one that is not in the list above */
+  example: string;
 };
 
 export const PRODUCT_CATEGORIES: readonly ProductCategory[] = [
-  { name: "Clothing", measure: "Sizes", options: ["XS", "S", "M", "L", "XL", "XXL"] },
-  { name: "Shoes", measure: "Shoe sizes (EU)", options: ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"] },
-  { name: "Fabric", measure: "Yards", options: ["1 yd", "2 yd", "4 yd", "5 yd", "6 yd", "12 yd"] },
-  { name: "Hair and wigs", measure: "Length in inches", options: ["10", "12", "14", "16", "18", "20", "22", "24"] },
-  { name: "Beauty and perfume", measure: "Volume", options: ["10ml", "30ml", "50ml", "100ml", "200ml"] },
-  { name: "Food and drinks", measure: "Weight", options: ["250g", "500g", "1kg", "2kg", "5kg", "10kg"] },
-  { name: "Phones and gadgets", measure: "Storage", options: ["64GB", "128GB", "256GB", "512GB"] },
-  { name: "Other", measure: "Sizes", options: [] },
+  { name: "Clothing", measure: "Sizes", options: ["XS", "S", "M", "L", "XL", "XXL"], example: "UK 12" },
+  { name: "Shoes", measure: "Shoe sizes (EU)", options: ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"], example: "46" },
+  { name: "Fabric", measure: "Yards", options: ["1 yd", "2 yd", "4 yd", "5 yd", "6 yd", "12 yd"], example: "3 yd" },
+  { name: "Hair and wigs", measure: "Length in inches", options: ["10", "12", "14", "16", "18", "20", "22", "24"], example: "26" },
+  { name: "Beauty and perfume", measure: "Volume", options: ["10ml", "30ml", "50ml", "100ml", "200ml"], example: "75ml" },
+  { name: "Food and drinks", measure: "Weight", options: ["250g", "500g", "1kg", "2kg", "5kg", "10kg"], example: "750g" },
+  { name: "Phones and gadgets", measure: "Storage", options: ["64GB", "128GB", "256GB", "512GB"], example: "1TB" },
+  // anything a customer picks between: a colour, a scent, a pack
+  { name: "Other", measure: "Options", options: [], example: "Red, or Pack of 6" },
 ];
 
 /** The most options one product may carry. */

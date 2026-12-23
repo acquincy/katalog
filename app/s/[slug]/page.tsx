@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { permanentRedirect } from "next/navigation";
-import { MapPin, Phone } from "lucide-react";
-import { InstallButton } from "@/components/pwa/install-button";
-import { ChatIcon, ShopCard, ShopName } from "@/components/sticker";
-import { ShareLink } from "@/components/store/share-link";
+import { Phone } from "lucide-react";
+import { CountStep, ReachLink } from "@/components/count-step";
+import { ShopAvatar } from "@/components/shop-avatar";
+import { ShopFront, SignDetails, SignName } from "@/components/signboard";
 import { ShopBrowser } from "@/components/store/shop-browser";
+import { ShopMore } from "@/components/store/shop-more";
 import { PoweredBy, ShopMissing, ShopTheme, StoreBar, StoreSkeleton } from "@/components/store/store-header";
-import { localPhone, whatsappLink } from "@/lib/phone";
+import { localPhone } from "@/lib/phone";
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
 
@@ -51,57 +52,38 @@ async function Shop({ params }: { params: Params }) {
   // an old username: forward to the shop's current one
   if (data.shop.slug !== slug.toLowerCase()) permanentRedirect(`/s/${data.shop.slug}`);
   const { shop, products } = data;
-  // pills on the violet card: white outline, white words
-  const onViolet =
-    "h-10 shrink-0 text-white shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] hover:bg-white/10 focus-visible:ring-white";
 
   return (
     <ShopTheme shop={shop}>
-      <StoreBar shop={shop} back={false} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-5 md:px-8 md:pt-6">
-        {/* The shop card, the same one the seller sees: roof, checker, name with its K badge. GATE: IDEA-WP-22-5 */}
-        <ShopCard className="mr-[3px] mb-[3px]">
-          <div className="flex flex-col items-start gap-2 px-4 pt-3 pb-4">
-            <h1 className="max-w-full font-heading text-[1.625rem] leading-[1.12] font-extrabold tracking-[-0.03em] break-words">
-              <ShopName name={shop.name} />
-            </h1>
-            {shop.tagline && <p className="text-sm leading-snug">{shop.tagline}</p>}
-            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold">
-              {shop.location && (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <MapPin aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
-                  <span className="truncate">{shop.location}</span>
-                </span>
-              )}
-              <a
+      <CountStep slug={shop.slug} step="visit" />
+      <StoreBar shop={shop} back={false} chatText={`Hi ${shop.name}, I saw your shop on Katalog.`} />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-5 md:px-8">
+        {/* the shop front, the same one the seller sees. GATE: IDEA-WP-22-14 */}
+        <ShopFront
+          picture={<ShopAvatar shop={shop} />}
+          right={
+            <ShopMore
+              name={shop.name}
+              share={{ title: shop.name, text: shop.tagline || `Shop ${shop.name}`, path: `/s/${shop.slug}` }}
+            />
+          }
+        >
+          <SignName as="h1">{shop.name}</SignName>
+          {shop.tagline && <p className="shop-about">{shop.tagline}</p>}
+          <SignDetails
+            location={shop.location}
+            phone={
+              <ReachLink
+                slug={shop.slug}
                 href={`tel:+${shop.phone}`}
                 className="relative inline-flex items-center gap-1.5 whitespace-nowrap outline-none after:absolute after:-inset-x-2 after:-inset-y-3 focus-visible:underline"
               >
-                <Phone aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
+                <Phone aria-hidden className="size-4 shrink-0" strokeWidth={2} />
                 {localPhone(shop.phone)}
-              </a>
-            </div>
-            <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
-              <a
-                href={whatsappLink(shop.phone, `Hi ${shop.name}, I saw your shop on Katalog.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white pr-[18px] pl-[13px] text-sm font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary active:scale-95"
-              >
-                <ChatIcon className="text-primary" />
-                Chat
-              </a>
-              <ShareLink
-                title={shop.name}
-                text={shop.tagline || `Shop ${shop.name}`}
-                path={`/s/${shop.slug}`}
-                label="Share"
-                className={`${onViolet} pr-[18px] pl-[13px]`}
-              />
-              <InstallButton name={shop.name} iconOnly className={`${onViolet} w-10`} />
-            </div>
-          </div>
-        </ShopCard>
+              </ReachLink>
+            }
+          />
+        </ShopFront>
 
         <ShopBrowser shop={shop} products={products} />
         <PoweredBy />

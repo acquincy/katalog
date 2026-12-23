@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoriesOf, freeSlug, percentOff, productCaption, sectionsOf, wasPrice } from "./catalog";
+import { categoriesOf, freeSlug, percentOff, productCaption, sectionsOf, tiktokCaption, wasPrice } from "./catalog";
 import type { Product } from "./types";
 
 describe("freeSlug", () => {
@@ -77,5 +77,21 @@ describe("sectionsOf", () => {
       ["Bags", ["a"]],
       ["Hats", ["c"]],
     ]);
+  });
+});
+
+describe("tiktokCaption", () => {
+  const url = "https://k.ng/s/a/p/p1";
+
+  it("swaps the link for the one in the bio", () => {
+    const caption = tiktokCaption(productCaption(dress({ description: "Soft Ankara." }), url), url);
+    expect(caption).not.toContain("k.ng");
+    expect(caption).not.toContain("👉");
+    expect(caption).toContain("Soft Ankara.");
+    expect(caption.endsWith("\n\nOrder from the link in my bio.")).toBe(true);
+  });
+
+  it("keeps what the seller typed", () => {
+    expect(tiktokCaption(`New in today! ${url}`, url)).toBe("New in today!\n\nOrder from the link in my bio.");
   });
 });

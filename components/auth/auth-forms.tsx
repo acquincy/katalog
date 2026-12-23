@@ -5,30 +5,30 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { useEffect, useId, useState, useSyncExternalStore, useTransition } from "react";
 import { toast } from "@/components/notice";
-import { checkSignUpEmail, finishSignUp, signIn } from "@/app/actions";
+import { finishPasswordReset, resendCode, signIn, signUp, startPasswordReset, verifySignUp } from "@/app/actions";
 import { CodeInput } from "@/components/auth/code-input";
+import { useHumanCheck } from "@/components/auth/human-check";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useOpenShop } from "@/lib/shop-key";
 import { cn } from "@/lib/utils";
 
 /*
- * GATE: IDEA-WP-22-3 - these screens show the flow only. The password never
- * leaves this component, no email goes out, and any six digits pass as the
- * code. The email is sent to the server only to pick which shop to open: a
- * new account gets an empty shop, so setup can be seen from the start.
- * GATE: IDEA-WP-22-5 - Sticker look; the "Preview" notes under each form were
- * taken off at the founder's request (the screens are still a walk-through).
+ * Sign in, sign up, the emailed code and a forgotten password. The checks are on the server
+ * (lib/server/accounts.ts); what is checked here only saves a round trip.
+ * GATE: IDEA-WP-22-3, IDEA-WP-22-5, IDEA-WP-22-19
  */
 
+/** Only to show it on the next screen; the server knows whose code it is by a cookie. */
 const EMAIL_KEY = "katalog:signup-email";
 const RESEND_AFTER = 30;
+const RESET_CODE_LENGTH = 8; // the same as lib/server/accounts.ts
+const NOT_CHECKED = "Checking you’re a person. Try again in a moment";
+
+const offline = () => ({ ok: false as const, error: "No connection" });
 
 const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim());
-
-function Kicker({ children }: { children: React.ReactNode }) {
-  return <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">{children}</p>;
-}
 
 /** The main button of each screen: a spinner and a "…ing" label while it works. */
 function SubmitButton({
@@ -133,13 +133,14 @@ export function SignInForm() {
   const [pending, start] = useTransition();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  useOpenShop(pending);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!looksLikeEmail(email)) return void toast.error("Enter your email");
     if (!password) return void toast.error("Enter your password");
     start(async () => {
-      const result = await signIn(email);
+      const result = await signIn(email, password).catch(offline);
       if (!result.ok) return void toast.error(result.error);
       router.replace("/");
     });
@@ -147,20 +148,24 @@ export function SignInForm() {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
-      <Kicker>Welcome back</Kicker>
-      <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:mt-2 lg:text-[1.75rem]">Sign in to your shop</h1>
-      <p className="mt-1.5 hidden text-muted-foreground lg:block">Pick up your catalogue where you left it.</p>
+      <h1 className="text-[2.125rem] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance lg:text-[2.375rem]">Sign in to your shop.</h1>
 
-      <div className="mt-4 flex flex-col gap-4 lg:mt-7">
+      <div className="mt-7 flex flex-col gap-5 lg:mt-8">
         <EmailField value={email} onChange={setEmail} />
         <PasswordField value={password} onChange={setPassword} autoComplete="current-password" />
       </div>
+      <Link
+        href="/forgot-password"
+        className="mt-3 w-fit rounded-md py-1 text-sm font-semibold text-primary underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Forgot password?
+      </Link>
 
       <SubmitButton pending={pending} pendingLabel="Signing in…">
         Sign in
       </SubmitButton>
 
-      <p className="mt-5 text-center text-sm text-foreground">
+      <p className="mt-7 text-base text-muted-foreground">
         New to Katalog?{" "}
         <Link href="/sign-up" className="font-semibold text-primary underline underline-offset-4">
           Create an account
@@ -178,13 +183,17 @@ export function SignUpForm() {
   const [pending, start] = useTransition();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const human = useHumanCheck("sign-up");
+  useOpenShop(pending);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!looksLikeEmail(email)) return void toast.error("Enter your email");
     if (password.length < 8) return void toast.error("Password: 8+ characters");
+    if (!human.ready) return void toast.error(NOT_CHECKED);
     start(async () => {
-      const result = await checkSignUpEmail(email);
+      const result = await signUp(email, password, human.token).catch(offline);
+      human.again();
       if (!result.ok) return void toast.error(result.error);
       sessionStorage.setItem(EMAIL_KEY, email.trim());
       router.push("/verify-email");
@@ -193,11 +202,9 @@ export function SignUpForm() {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
-      <Kicker>New account · 1 of 2</Kicker>
-      <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:mt-2 lg:text-[1.75rem]">Create your account</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">Then name your shop and start adding products.</p>
+      <h1 className="text-[2.125rem] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance lg:text-[2.375rem]">Create your account.</h1>
 
-      <div className="mt-5 flex flex-col gap-4 lg:mt-7">
+      <div className="mt-7 flex flex-col gap-5 lg:mt-8">
         <EmailField value={email} onChange={setEmail} />
         <PasswordField
           value={password}
@@ -206,12 +213,13 @@ export function SignUpForm() {
           hint="At least 8 characters."
         />
       </div>
+      {human.check}
 
       <SubmitButton pending={pending} pendingLabel="Creating account…">
         Create account
       </SubmitButton>
 
-      <p className="mt-5 text-center text-sm text-foreground">
+      <p className="mt-7 text-base text-muted-foreground">
         Already have an account?{" "}
         <Link href="/sign-in" className="font-semibold text-primary underline underline-offset-4">
           Sign in
@@ -226,16 +234,10 @@ export function SignUpForm() {
 
 const noSubscription = () => () => {};
 
-export function VerifyEmailForm() {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [code, setCode] = useState("");
+/** "Send a new code", once enough seconds have passed. */
+function SendAgain({ onSent }: { onSent: () => void }) {
   const [left, setLeft] = useState(RESEND_AFTER);
-  const email = useSyncExternalStore(
-    noSubscription,
-    () => sessionStorage.getItem(EMAIL_KEY),
-    () => null,
-  );
+  const [sending, start] = useTransition();
 
   useEffect(() => {
     if (left <= 0) return;
@@ -243,16 +245,44 @@ export function VerifyEmailForm() {
     return () => clearTimeout(timer);
   }, [left]);
 
+  function send() {
+    start(async () => {
+      const result = await resendCode().catch(offline);
+      if (!result.ok) return void toast.error(result.error);
+      onSent();
+      setLeft(RESEND_AFTER);
+      toast.success("New code sent");
+    });
+  }
+
+  if (left > 0) return <span className="text-muted-foreground tabular-nums">Send a new code in {left}s</span>;
+  return (
+    <Button type="button" variant="outline" size="chip" disabled={sending} onClick={send}>
+      Send a new code
+    </Button>
+  );
+}
+
+export function VerifyEmailForm() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [code, setCode] = useState("");
+  useOpenShop(pending);
+  const email = useSyncExternalStore(
+    noSubscription,
+    () => sessionStorage.getItem(EMAIL_KEY),
+    () => null,
+  );
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (code.length < 6) return void toast.error("Enter the 6-digit code");
-    if (!email) {
-      toast.error("Create an account first");
-      return void router.replace("/sign-up");
-    }
     start(async () => {
-      const result = await finishSignUp(email);
-      if (!result.ok) return void toast.error(result.error);
+      const result = await verifySignUp(code).catch(offline);
+      if (!result.ok) {
+        setCode("");
+        return void toast.error(result.error);
+      }
       sessionStorage.removeItem(EMAIL_KEY);
       toast.success("Email verified");
       // A new account has no shop yet, so this opens the setup guide.
@@ -260,20 +290,13 @@ export function VerifyEmailForm() {
     });
   }
 
-  function resend() {
-    setCode("");
-    setLeft(RESEND_AFTER);
-    toast("New code sent", { description: "Preview: no email sent" });
-  }
-
   return (
     <form onSubmit={submit} noValidate className="flex flex-col">
-      <Kicker>New account · 2 of 2</Kicker>
-      <span className="ink-line mt-3 grid size-11 -rotate-3 place-items-center rounded-[10px] bg-lavender text-ink">
+      <span className="coin grid size-12 animate-pop-in place-items-center rounded-full bg-lavender text-ink">
         <Mail className="size-5" strokeWidth={2.2} />
       </span>
-      <h1 className="mt-3 text-xl leading-tight font-extrabold tracking-[-0.03em] lg:text-[1.75rem]">Check your email</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">
+      <h1 className="mt-4 text-[2.125rem] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance lg:text-[2.375rem]">Check your email.</h1>
+      <p className="mt-3 text-base text-muted-foreground">
         Enter the 6-digit code we sent to
         <span className="block truncate font-semibold text-foreground">{email ?? "your email address"}</span>
       </p>
@@ -287,19 +310,86 @@ export function VerifyEmailForm() {
       </SubmitButton>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-        {left > 0 ? (
-          <span className="text-muted-foreground tabular-nums">Send a new code in {left}s</span>
-        ) : (
-          <button
-            type="button"
-            onClick={resend}
-            className="font-semibold text-primary underline underline-offset-4 outline-none"
-          >
-            Send a new code
-          </button>
-        )}
+        <SendAgain onSent={() => setCode("")} />
         <Link href="/sign-up" className="font-semibold text-primary underline underline-offset-4">
           Use a different email
+        </Link>
+      </div>
+    </form>
+  );
+}
+
+/* ---------- forgotten password ---------- */
+
+/** Email first, then the code with the new password. */
+export function ForgotPasswordForm() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
+  const human = useHumanCheck("reset-password");
+  useOpenShop(pending);
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!sent) {
+      if (!looksLikeEmail(email)) return void toast.error("Enter your email");
+      if (!human.ready) return void toast.error(NOT_CHECKED);
+      return start(async () => {
+        const result = await startPasswordReset(email, human.token).catch(offline);
+        human.again();
+        if (!result.ok) return void toast.error(result.error);
+        setSent(true);
+      });
+    }
+    if (code.length < RESET_CODE_LENGTH) return void toast.error("Enter the code from the email");
+    if (password.length < 8) return void toast.error("Password: 8+ characters");
+    start(async () => {
+      const result = await finishPasswordReset(code, password).catch(offline);
+      if (!result.ok) return void toast.error(result.error);
+      toast.success("Password changed");
+      router.replace("/");
+    });
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col">
+      <h1 className="text-[2.125rem] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance lg:text-[2.375rem]">
+        {sent ? "Check your email." : "Set a new password."}
+      </h1>
+      <p className="mt-3 text-base text-muted-foreground">
+        {sent ? (
+          <>
+            If there’s a shop for this email, we sent it a code of {RESET_CODE_LENGTH} letters and numbers.
+            <span className="block truncate font-semibold text-foreground">{email.trim()}</span>
+          </>
+        ) : (
+          "We’ll email you a code."
+        )}
+      </p>
+
+      {sent ? (
+        <div className="mt-6 flex flex-col gap-5">
+          <CodeInput value={code} onChange={setCode} length={RESET_CODE_LENGTH} letters disabled={pending} autoFocus />
+          <PasswordField value={password} onChange={setPassword} autoComplete="new-password" hint="At least 8 characters." />
+        </div>
+      ) : (
+        <div className="mt-6">
+          <EmailField value={email} onChange={setEmail} />
+          {human.check}
+        </div>
+      )}
+
+      <SubmitButton pending={pending} pendingLabel={sent ? "Saving…" : "Sending…"}>
+        {sent ? "Save password" : "Send code"}
+      </SubmitButton>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
+        {sent && <SendAgain onSent={() => setCode("")} />}
+        <Link href="/sign-in" className="font-semibold text-primary underline underline-offset-4">
+          Back to sign in
         </Link>
       </div>
     </form>

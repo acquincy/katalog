@@ -1,0 +1,159 @@
+# Putting Katalog online
+
+The code is ready for these services. What is left is making the accounts, copying keys from one page to
+another, and pointing the domain, `mykatalog.store`. Do the steps in this order.
+
+| Service | What it does | Cost to start |
+|---|---|---|
+| Vercel | Runs the site | Pro plan. The free Hobby plan is for non-commercial use only |
+| Neon | The database: sellers, shops, products, feedback | Has a free plan |
+| Cloudflare R2 | Keeps the product photos | First 10 GB a month free. It may ask for a card |
+| Cloudflare Turnstile | Stops robots from signing up and using up your emails | Free |
+| Resend | Sends emails, and gives you `hello@mykatalog.store` | Free: 100 emails a day, 3,000 a month |
+| Hostinger | Keeps the domain | Already paid |
+
+**Keys are passwords.** Paste them only into Vercel. Never into a chat, an email or a file in this project.
+
+## 1. Vercel
+
+1. The code has to be on GitHub first: commit it and push it.
+2. On vercel.com choose **Add New > Project** and pick the `katalog` repository. Leave the build settings as they
+   are; `vercel.json` sets them.
+3. The first deploy stops with "DATABASE_URL is not set". That is expected. Go on to step 2.
+
+## 2. Database (Neon)
+
+1. In the Vercel project open **Storage > Create Database > Neon**.
+2. Region: **Frankfurt (eu-central-1)**. The site runs in Frankfurt too (`fra1` in `vercel.json`); if the two are
+   far apart, every page is slow.
+3. If it asks for a Postgres version, pick **15 or newer**: the visit counts need it.
+4. Connect it to the project, for **Production**. Vercel adds `DATABASE_URL` and `DATABASE_URL_UNPOOLED` by itself.
+
+The tables are made during the next deploy.
+
+## 3. Photos (Cloudflare R2)
+
+1. On dash.cloudflare.com open **R2** and choose **Create bucket**. Name it `katalog-photos`.
+   Leave public access **off**: the site hands photos out itself, so a photo you take down really is gone.
+2. Open **Manage R2 API Tokens > Create API token**. Permission: **Object Read & Write**. Apply it to
+   `katalog-photos` only.
+3. Copy these into Vercel (step 6): the Access Key ID, the Secret Access Key, and the Account ID.
+   The secret is shown once.
+
+The domain does not have to move to Cloudflare.
+
+## 4. The robot check (Cloudflare Turnstile)
+
+1. In the same Cloudflare account open **Turnstile > Add widget**.
+2. Hostname: `mykatalog.store`. Mode: **Managed**.
+3. Copy the **site key** and the **secret key** into Vercel (step 6).
+
+## 5. Business email (Resend)
+
+1. On resend.com open **Domains > Add domain**, type `mykatalog.store` and pick the **Ireland (eu-west-1)** region
+   if it is offered.
+2. Resend shows a few DNS records. Add each one at Hostinger: **Domains > mykatalog.store > DNS / Nameservers**.
+   Copy the values from Resend exactly. In the Name box type only the first part, without your domain:
+
+   | Type | Name | Value |
+   |---|---|---|
+   | MX | `send` | from Resend, priority 10 |
+   | TXT | `send` | from Resend, starts with `v=spf1` |
+   | TXT | `resend._domainkey` | from Resend, starts with `p=` |
+
+3. Back in Resend choose **Verify**. It can take from a few minutes to a few hours.
+4. Open **API Keys > Create**. Permission: **Sending access**, for this domain only. Copy it into Vercel (step 6).
+5. To **read** what people send to `hello@mykatalog.store`: turn on **Receiving** for the domain, add the MX record it
+   shows (Name `@`), then create the inbox `hello` under **Inboxes**. You read and answer mail there.
+   - First delete the MX record for `@` that is there now (priority `0`, value `.`). It tells the world this domain
+     takes no mail, so nothing would arrive.
+   - Do not press **Claim now** for Hostinger's free business email. The domain can only have one mailbox service,
+     and Hostinger's would take the mail away from Resend.
+   - Leave the two TXT records that are there now: `_dmarc` (`v=DMARC1; p=reject`) and `@` (`v=spf1 -all`). They
+     stop others from faking your address. Resend's emails pass because of the records in point 2.
+
+## 6. Settings in Vercel
+
+**Settings > Environment Variables**, for **Production**:
+
+| Name | Value |
+|---|---|
+| `KATALOG_PUBLIC_URL` | `https://mykatalog.store` (no slash at the end) |
+| `R2_ACCOUNT_ID` | from step 3 |
+| `R2_ACCESS_KEY_ID` | from step 3 |
+| `R2_SECRET_ACCESS_KEY` | from step 3 |
+| `R2_BUCKET` | `katalog-photos` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | the site key from step 4 |
+| `TURNSTILE_SECRET` | the secret key from step 4 |
+| `RESEND_API_KEY` | from step 5 |
+| `KATALOG_EMAIL_FROM` | `Katalog <hello@mykatalog.store>` (no quotes) |
+| `KATALOG_FEEDBACK_TO` | the address that should hear about new feedback |
+| `KATALOG_ADMIN_PASSWORD_HASH` | see below |
+
+For the admin password, run this in the project folder and pick a password only you know:
+
+```powershell
+pnpm admin:password
+```
+
+Then open `.env.local`, copy what comes after `KATALOG_ADMIN_PASSWORD_HASH=` and paste it into Vercel.
+
+Optional: `KATALOG_EMAIL_REPLY_TO`, if answers to our emails should go somewhere other than `hello@`.
+
+## 7. The domain
+
+1. In Vercel open **Settings > Domains** and add `mykatalog.store` and `www.mykatalog.store`.
+   Make `mykatalog.store` the main one, with `www` redirecting to it.
+2. Vercel shows two records. Add them at Hostinger, with the values Vercel shows:
+
+   | Type | Name |
+   |---|---|
+   | A | `@` |
+   | CNAME | `www` |
+
+3. Delete Hostinger's old A record for `@` (`2.57.91.91`) and its old `www` record: those point to a parking page.
+
+Do not change the nameservers (`lunar` and `solar.dns-parking.com`). The email records from step 5 live there too.
+
+**Auto-renewal is off** and the domain runs out on 2027-12-22. If it lapses, every shop link and all email stop.
+Turn it on in Hostinger's **Domain Overview**.
+
+## 8. Deploy and check
+
+In Vercel: **Deployments > the latest one > Redeploy**. Then, on your phone:
+
+- [ ] Sign up with your own email. The code arrives, and not in spam.
+- [ ] Set up a shop, add a product with photos, and open the shop link signed out.
+- [ ] Send the shop link to yourself on WhatsApp. The preview card shows.
+- [ ] Log out, choose **Forgot password?**, and set a new one.
+- [ ] Send feedback from the menu. It arrives by email and in `/admin` under **Feedback**. Answer it.
+- [ ] In `/admin`, take the product down and put it back.
+- [ ] Reply to one of Katalog's emails. It arrives in the Resend inbox.
+
+## Bringing over a shop you made on this computer
+
+Shops made before accounts were real are still in `.data/web/` (nothing was deleted), but they do not show in the app
+until they are copied into an account. Stop the app first, then:
+
+```powershell
+pnpm shop:import .data/web/db.json you@example.com
+```
+
+Open `/forgot-password` with that email to set its password. This copies into the database on this computer. To copy
+into the live one instead, `.env.local` needs the live `DATABASE_URL` and `R2_*` values while it runs; take them out
+again afterwards.
+
+## Good to know
+
+- **Emails:** each sign-up and each password reset is one email. At 100 a day, move to a paid Resend plan before you
+  advertise.
+- **Preview deploys** (branches on Vercel) have no settings, so signing up does not work there. Their build never
+  touches the live tables.
+- **Backups:** check how far back your Neon plan can restore, and pick a plan you are happy with.
+- **If something fails:** Vercel > **Logs**. A missing setting is named there.
+
+## Still to be decided by the founder
+
+1. What to do when a seller asks for their data to be erased. The data of sellers who leave is kept (decided
+   2026-12-23), but the NDPA gives people a right to ask for erasure, and there is no button for it.
+2. `/terms` has not been read by a lawyer. Ask about point 1 at the same time.

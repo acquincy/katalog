@@ -1,22 +1,25 @@
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import { BackLink } from "@/components/back-link";
 import { LogoMark } from "@/components/catalogue";
-import { ShopAvatar } from "@/components/shop-avatar";
-import { ChatIcon, StoreIcon } from "@/components/sticker";
+import { ReachLink } from "@/components/count-step";
+import { ShutShop } from "@/components/shutter";
+import { Signboard, SignName } from "@/components/signboard";
+import { ChatIcon } from "@/components/sticker";
 import { CartButton } from "@/components/store/cart-button";
 import { shopPath } from "@/lib/catalog";
 import { whatsappLink } from "@/lib/phone";
-import type { Shop } from "@/lib/types";
+import type { PublicShop } from "@/lib/types";
 
 /** The frame around every page a customer sees. */
-export function ShopTheme({ children }: { shop: Shop; children: React.ReactNode }) {
-  return <div className="flex flex-1 flex-col bg-background">{children}</div>;
+export function ShopTheme({ children }: { shop: PublicShop; children: React.ReactNode }) {
+  return <div className="flex flex-1 flex-col overflow-x-clip bg-background">{children}</div>;
 }
 
 /**
- * The bar across the top of every shop page: the shop (or a back button and a
- * title on inner pages), one tap to chat, and the cart. An ink line closes it.
- * The chat button is lavender, the cart ink: no green anywhere (IDEA-WP-22-5).
+ * The bar across the top of every shop page: Katalog (or a title, on the cart), one tap
+ * to chat, and the cart. It is a shade lighter than the roof's pole, and on the shop's own page
+ * the roof hangs from it. The shop's name is on its sign, not here, and this is the only
+ * chat button. GATE: IDEA-WP-22-5, IDEA-WP-22-14
  */
 export function StoreBar({
   shop,
@@ -25,8 +28,9 @@ export function StoreBar({
   cart = true,
   chatText,
 }: {
-  shop: Shop;
+  shop: PublicShop;
   back?: string | false;
+  /** said in place of Katalog, e.g. "Cart" */
   title?: string;
   /** the cart button; left off on the cart page itself */
   cart?: boolean;
@@ -35,33 +39,34 @@ export function StoreBar({
 }) {
   const showBack = back !== false;
   return (
-    <header className="pt-safe sticky top-0 z-30 border-b-[1.5px] border-ink bg-background">
-      <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-1 px-4 sm:px-5 md:px-8">
-        {showBack && (
+    <header className="pt-safe sticky top-0 z-30 bg-[#7350ec] text-white shadow-[0_1.5px_0_var(--ink)]">
+      <div className="mx-auto flex h-[60px] max-w-6xl items-center gap-2 px-4 sm:px-5 md:px-8">
+        {showBack && <BackLink href={back || shopPath(shop)} className="mr-0 focus-visible:ring-white" />}
+        {title ? (
+          <span className="mr-auto min-w-0 truncate font-heading text-base font-bold tracking-[-0.03em]">{title}</span>
+        ) : (
           <Link
-            href={back || shopPath(shop)}
-            aria-label="Back"
-            className="-ml-2.5 grid size-11 shrink-0 place-items-center rounded-full outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+            href={shopPath(shop)}
+            aria-label={`Katalog, ${shop.name}`}
+            className="mr-auto flex h-11 min-w-0 items-center gap-2.5 rounded-md font-heading text-base font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <ChevronLeft className="size-6" strokeWidth={2.4} />
+            <LogoMark tone="black" className="size-[2.1em]" />
+            {/* the smallest phones have room for the mark alone beside a back button */}
+            <span className={showBack ? "max-[359px]:hidden" : undefined}>Katalog</span>
           </Link>
         )}
-        <Link href={shopPath(shop)} className="mr-auto flex min-w-0 items-center gap-2.5 outline-none">
-          {!showBack && <ShopAvatar shop={shop} className="size-9 text-xs" />}
-          <span className="truncate font-heading text-base font-bold tracking-[-0.03em]">{title ?? shop.name}</span>
-        </Link>
-        <a
+        <ReachLink
+          slug={shop.slug}
           href={whatsappLink(shop.phone, chatText ?? `Hi ${shop.name}, I have a question.`)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Chat with ${shop.name} on WhatsApp`}
-          className="group/chip -mr-1 grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="ink-line inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-white pr-[18px] pl-[15px] text-[15px] font-bold text-ink outline-none transition-transform hover:bg-secondary focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#7350ec] active:scale-95"
         >
-          <span className="ink-line grid size-9 place-items-center rounded-full bg-lavender text-ink transition-transform group-active/chip:scale-90">
-            <ChatIcon />
-          </span>
-        </a>
-        {cart && <CartButton slug={shop.slug} className="-mr-1" />}
+          <ChatIcon />
+          Chat
+        </ReachLink>
+        {cart && <CartButton slug={shop.slug} className="-mr-1 focus-visible:ring-white" />}
       </div>
     </header>
   );
@@ -84,19 +89,21 @@ export function PoweredBy() {
 
 export function StoreSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl p-4 sm:p-5" aria-busy="true" aria-label="Loading">
-      <div className="h-[60px]" />
-      <div className="h-52 animate-pulse rounded-xl bg-muted" />
-      <div className="mt-4 h-11 animate-pulse rounded-full bg-muted" />
-      <div className="mt-3 flex gap-2">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-9 w-20 animate-pulse rounded-full bg-muted" />
-        ))}
-      </div>
-      <div className="mt-4 flex gap-3.5 overflow-hidden">
-        {[0, 1].map((i) => (
-          <div key={i} className="aspect-[262/470] w-[262px] shrink-0 animate-pulse rounded-xl bg-muted" />
-        ))}
+    <div className="w-full flex-1 overflow-x-clip" aria-busy="true" aria-label="Loading">
+      <div className="h-[60px] bg-[#7350ec]" />
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-5 md:px-8">
+        <ShutShop busy />
+        <div className="mt-6 h-10 w-[148px] animate-pulse rounded-full bg-muted" />
+        <div className="mt-3 flex gap-2">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-9 w-20 animate-pulse rounded-full bg-muted" />
+          ))}
+        </div>
+        <div className="mt-4 grid gap-8 md:grid-cols-2 md:gap-x-6">
+          {[0, 1].map((i) => (
+            <div key={i} className="aspect-4/5 animate-pulse rounded-[14px] bg-muted md:aspect-square" />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -104,11 +111,14 @@ export function StoreSkeleton() {
 
 export function ShopMissing() {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-20 text-center">
-      <span className="ink-line grid size-14 -rotate-3 place-items-center rounded-[10px] bg-lavender text-ink">
-        <StoreIcon className="size-6" />
-      </span>
-      <h1 className="mt-5 text-xl leading-tight font-extrabold tracking-[-0.03em]">This shop is not available</h1>
+    <main className="flex w-full flex-1 flex-col items-center overflow-x-clip px-6 pb-20 text-center">
+      {/* the shutter is down, with a sign hung on it */}
+      <ShutShop>
+        <Signboard size="sm" rods className="max-w-60">
+          <SignName>Closed</SignName>
+        </Signboard>
+      </ShutShop>
+      <h1 className="mt-7 text-xl leading-tight font-extrabold tracking-[-0.03em]">This shop is not available</h1>
       <p className="mt-2 text-sm text-muted-foreground">The link may have changed. Ask the seller for their latest link.</p>
     </main>
   );

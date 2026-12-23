@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { permanentRedirect } from "next/navigation";
 import { Carousel } from "@/components/carousel";
-import { PriceTag, Stamp } from "@/components/catalogue";
+import { Stamp } from "@/components/catalogue";
+import { CountStep } from "@/components/count-step";
+import { ShopAvatar } from "@/components/shop-avatar";
 import { AddToCart } from "@/components/store/add-to-cart";
 import { Gallery } from "@/components/store/gallery";
 import { ProductCard } from "@/components/store/product-card";
@@ -98,25 +100,34 @@ async function ProductView({ params }: { params: Params }) {
   // no note about WhatsApp; chat sits in the bar and opens with this product named.
   return (
     <ShopTheme shop={shop}>
-      <StoreBar shop={shop} title={shop.name} chatText={question} />
+      <CountStep slug={shop.slug} step="product" />
+      <StoreBar shop={shop} chatText={question} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-32 sm:px-5 md:px-8 md:pt-6 md:pb-16">
         <div className="md:grid md:grid-cols-2 md:items-start md:gap-10 lg:gap-14">
           <div className="md:sticky md:top-[calc(5.5rem+env(safe-area-inset-top))]">
             <Gallery images={product.images} name={product.name} badge={soldOut ? <Stamp tone="dark">Sold out</Stamp> : undefined} />
           </div>
 
-          <div className="pt-5 md:pt-1">
+          <div className="pt-4 md:pt-1">
+            {/* who is selling it: the bar says Katalog */}
+            <Link
+              href={shopPath(shop)}
+              className="mb-3 flex min-h-11 w-fit max-w-full items-center gap-2.5 rounded-full pr-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ShopAvatar shop={shop} className="size-8 text-[11px]" />
+              <span className="truncate">{shop.name}</span>
+            </Link>
             {category && <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">{category}</p>}
-            <h1 className="mt-1 text-[1.375rem] leading-[1.15] font-extrabold tracking-[-0.03em] break-words md:text-3xl">
+            <h1 className="mt-1 text-[1.625rem] leading-[1.1] font-extrabold tracking-[-0.045em] text-balance break-words md:text-[2.5rem]">
               {product.name}
             </h1>
-            <p className="mt-2.5">
-              <PriceTag size="lg">{priceLabel(product)}</PriceTag>
-            </p>
-            <p className="mt-2.5 inline-flex items-center gap-2 text-sm font-semibold">
-              <span aria-hidden className={cn("size-2 rounded-full", soldOut ? "bg-ink" : "bg-primary")} />
-              {soldOut ? "Sold out" : "In stock"}
-            </p>
+            <p className="mt-2 text-2xl font-bold tracking-[-0.025em] tabular-nums md:mt-3 md:text-[2rem]">{priceLabel(product)}</p>
+            {soldOut && (
+              <p className="mt-4 flex items-center gap-2 text-sm font-semibold">
+                <span aria-hidden className="size-2 rounded-full bg-ink" />
+                Sold out
+              </p>
+            )}
 
             <AddToCart slug={shop.slug} product={product} />
 
@@ -127,30 +138,33 @@ async function ProductView({ params }: { params: Params }) {
               </section>
             )}
 
-            <ShareLink
-              title={product.name}
-              text={`${product.name} - ${priceLabel(product)}`}
-              path={productPath(shop, product)}
-              label="Share"
-              className="ink-line mt-5 h-10 bg-card pr-[18px] pl-[13px] text-ink hover:bg-secondary"
-            />
+            {/* on its own line, also when there are no details above it */}
+            <div className="mt-5">
+              <ShareLink
+                title={product.name}
+                text={`${product.name} - ${priceLabel(product)}`}
+                path={productPath(shop, product)}
+                label="Share"
+                className="key h-10 bg-card pr-[18px] pl-[13px] text-ink hover:bg-secondary active:scale-100"
+              />
+            </div>
           </div>
         </div>
 
         {more.length > 0 && (
           <section className="mt-10">
             <div className="mb-3 flex items-baseline justify-between gap-3 pr-[3px]">
-              <h2 className="min-w-0 truncate text-base font-extrabold tracking-[-0.03em]">More from {shop.name}</h2>
+              <h2 className="min-w-0 truncate text-lg font-extrabold tracking-[-0.04em] md:text-2xl">More from {shop.name}</h2>
               <Link href={shopPath(shop)} className="shrink-0 text-sm font-semibold text-primary underline underline-offset-4">
                 See all
               </Link>
             </div>
             <Carousel
               label={`More from ${shop.name}`}
-              className="-mx-4 scroll-pl-4 px-4 sm:-mx-5 sm:scroll-pl-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pr-[3px] lg:grid-cols-4"
+              className="-mx-4 scroll-pl-4 px-4 sm:-mx-5 sm:scroll-pl-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-x-6 md:gap-y-9 md:overflow-visible md:px-0 lg:grid-cols-4"
             >
               {more.map((p) => (
-                <li key={p.id} className="w-[262px] shrink-0 snap-start md:w-auto">
+                <li key={p.id} className="w-[248px] shrink-0 snap-start md:w-auto">
                   <ProductCard shop={shop} product={p} />
                 </li>
               ))}

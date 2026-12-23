@@ -3,7 +3,7 @@ import { formatPhone, localPhone, normalisePhone, whatsappLink } from "./phone";
 
 describe("phones are E.164 without the plus", () => {
   it("normalises the ways Nigerians type a number", () => {
-    for (const typed of ["08030000001", "0803 000 0001", "+234 803 000 0001", "2348030000001", "8030000001"]) {
+    for (const typed of ["08030000001", "0803 000 0001", "+234 803 000 0001", "2348030000001", "8030000001", "+234 0803 000 0001"]) {
       expect(normalisePhone(typed)).toBe("2348030000001");
     }
   });
@@ -13,7 +13,7 @@ describe("phones are E.164 without the plus", () => {
   });
 
   it("rejects what cannot be a phone", () => {
-    for (const bad of ["", "12345", "0803000000", "080300000012", "hello", "+12"]) {
+    for (const bad of ["", "12345", "0803000000", "080300000012", "hello", "+12", "+08030000001"]) {
       expect(normalisePhone(bad)).toBeNull();
     }
   });

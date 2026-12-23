@@ -1,6 +1,8 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { ImageResponse } from "next/og";
 import { LOGO } from "@/lib/logo";
-import { samplePhotoKey, samplePhotoSvg } from "@/lib/sample-photos";
+import { samplePhotoKey, samplePhotoPath } from "@/lib/sample-photos";
 import { initials } from "@/lib/catalog";
 import { uploadDataUrl } from "@/lib/server/app-icon";
 
@@ -18,8 +20,8 @@ export async function cardPhoto(name: string | null | undefined): Promise<string
   if (!name) return null;
   const key = samplePhotoKey(name);
   if (key) {
-    const svg = samplePhotoSvg(key);
-    return svg ? `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}` : null;
+    const bytes = await fs.readFile(path.join(process.cwd(), "public", samplePhotoPath(key)));
+    return `data:image/jpeg;base64,${bytes.toString("base64")}`;
   }
   return uploadDataUrl(name);
 }
@@ -161,7 +163,7 @@ export function shareCard({
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: 30, color: "rgba(255,255,255,0.8)" }}>Your shop, one link away.</div>
+            <div style={{ display: "flex" }} />
           )}
         </div>
 

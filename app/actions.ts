@@ -1,36 +1,41 @@
 "use server";
 
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
-import { countWords, freeSlug, MAX_DESCRIPTION_WORDS, shopCodeFrom, slugify, totalStock, usernameProblem } from "@/lib/catalog";
+import { after } from "next/server";
+import { countWords, freeSlug, MAX_DESCRIPTION_CHARS, MAX_DESCRIPTION_WORDS, shopCodeFrom, slugify, totalStock, usernameProblem } from "@/lib/catalog";
 import { cleanOptions, findCategory, MAX_OPTIONS, orderOptions } from "@/lib/categories";
 import { parseNairaToKobo } from "@/lib/money";
 import { normalisePhone } from "@/lib/phone";
-import { sampleProducts } from "@/lib/server/sample";
-import { SESSION_COOKIE } from "@/lib/server/session";
 import {
-  createAccount,
-  findAccount,
-  getShop,
-  MAIN_WORKSPACE,
-  mutate,
-  slugsInUse,
-  slugTaken,
-  UPLOADS_DIR,
-  uuidv7,
-  workspaceForWrite,
-} from "@/lib/server/store";
+  AccountError,
+  checkSignIn,
+  CODE_MINUTES,
+  finishReset,
+  finishSignUp,
+  resendCode as makeNewCode,
+  startReset,
+  startSignUp,
+  type CodeSent,
+} from "@/lib/server/accounts";
+import { tryCount } from "@/lib/server/counts";
+import { query } from "@/lib/server/db/client";
+import { allow } from "@/lib/server/db/limits";
+import { SlugTakenError } from "@/lib/server/db/shops";
+import { EmailError, sendEmail } from "@/lib/server/email/send";
+import { passwordChangedMail, resetPasswordMail, verifyEmailMail } from "@/lib/server/email/templates";
+import { isHuman, type HumanAction } from "@/lib/server/human";
+import { logError } from "@/lib/server/log";
+import { MAX_PIXELS, photoPixels, putPhoto, sniffPhoto } from "@/lib/server/media-storage";
+import { getOrigin } from "@/lib/server/origin";
+import { clientIp } from "@/lib/server/request";
+import { closeSession, forgetCode, openSession, rememberCode, SignedOutError, waitingCode } from "@/lib/server/seller-session";
+import { getShop, getShopData, mutate, sellerForWrite, slugsLike, slugTaken, uuidv7 } from "@/lib/server/store";
 import type { ActionResult, Product, Shop, Variant } from "@/lib/types";
 
 /**
- * Every write in the app goes through this file.
- *
- * There is no real sign-in yet (the sign-in screens are a walk-through): whoever
- * can reach this server can act as the seller.
- * That is fine on your own machine while exploring, and must be closed before
- * this is put on the open internet.
+ * Every write a seller makes goes through this file. Each one finds the seller from the
+ * session cookie itself (`mutate` and `sellerForWrite` refuse a browser that is not signed
+ * in) and can only reach that seller's shop. GATE: IDEA-WP-22-19
  */
 // GATE: IDEA-WP-22-1, IDEA-WP-22-2 (catalogue only: no orders, payments or customer details)
 
@@ -42,8 +47,15 @@ async function guard<T extends object>(fn: () => Promise<T>): Promise<ActionResu
     revalidatePath("/", "layout");
     return { ok: true, ...result };
   } catch (err) {
-    if (err instanceof UserError) return { ok: false, error: err.message };
-    console.error("action failed", err);
+    if (err instanceof UserError || err instanceof AccountError || err instanceof SignedOutError || err instanceof SlugTakenError) {
+      return { ok: false, error: err.message };
+    }
+    after(() => tryCount("error")); // a person was just told it failed: the owner should see it. GATE: IDEA-WP-22-20
+    if (err instanceof EmailError) {
+      console.error("email failed", err.message);
+      return { ok: false, error: "Couldn’t send the email. Try again" };
+    }
+    logError("action failed", err);
     return { ok: false, error: "Something went wrong" };
   }
 }
@@ -53,57 +65,97 @@ function text(form: FormData, key: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/* ---------- sign-in walk-through ---------- */
+/* ---------- accounts ---------- */
 
-// GATE: IDEA-WP-22-3 - no password reaches the server and none is checked. The email
-// only picks which shop to open: a new account gets an empty one, so the setup guide
-// can be seen afresh. Emails are kept as a sha256 in .data/web/accounts.json, never logged.
+// GATE: IDEA-WP-22-3, IDEA-WP-22-19 - the rules are in lib/server/accounts.ts; here they meet
+// the cookies and the emails.
 
-function cleanEmail(value: unknown): string {
-  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
-  if (email.length > 254 || !/^\S+@\S+\.\S+$/.test(email)) throw new UserError("Enter your email");
-  return email;
+const text6 = (code: unknown) => (typeof code === "string" ? code.trim() : "");
+
+async function needHuman(token: string, action: HumanAction) {
+  if (!(await isHuman(token, action, await clientIp()))) throw new UserError("Couldn’t check you’re a person. Try again");
 }
 
-async function openSession(workspace: string): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, workspace, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+/** Checks the email and password and emails a code. The account is made by `verifySignUp`. */
+export async function signUp(email: string, password: string, human: string): Promise<ActionResult> {
+  return guard(async () => {
+    await needHuman(human, "sign-up");
+    const sent = await startSignUp(email, password, await clientIp());
+    await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES));
+    await rememberCode(sent.token);
+    after(() => tryCount("sign_up"));
+    return {};
   });
 }
 
-/** Sign-up checks this before showing the code screen. */
-export async function checkSignUpEmail(email: string): Promise<ActionResult<object>> {
+export async function verifySignUp(code: string): Promise<ActionResult> {
   return guard(async () => {
-    if (await findAccount(cleanEmail(email))) {
-      throw new UserError("Email in use. Sign in");
+    const seller = await finishSignUp(await waitingCode(), text6(code));
+    await openSession(seller);
+    await forgetCode();
+    return {};
+  });
+}
+
+/** A new code for the sign-up or password reset this browser is in the middle of. */
+export async function resendCode(): Promise<ActionResult> {
+  return guard(async () => {
+    const sent = await makeNewCode(await waitingCode(), await clientIp());
+    await rememberCode(sent.token);
+    if (sent.purpose === "reset_password") emailResetCode(sent);
+    else await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES));
+    return {};
+  });
+}
+
+export async function signIn(email: string, password: string): Promise<ActionResult> {
+  return guard(async () => {
+    await openSession(await checkSignIn(email, password, await clientIp()));
+    return {};
+  });
+}
+
+/** Sent once the answer is on its way, so how long it takes does not tell who has an account. */
+function emailResetCode({ email, code }: CodeSent) {
+  if (!code) return;
+  after(async () => {
+    try {
+      await sendEmail(email, resetPasswordMail(code, CODE_MINUTES));
+    } catch (err) {
+      console.error("password code email failed", (err as Error).message);
     }
-    return {};
   });
 }
 
-/** After the code: a brand-new, empty shop for this email. */
-export async function finishSignUp(email: string): Promise<ActionResult<object>> {
+export async function startPasswordReset(email: string, human: string): Promise<ActionResult> {
   return guard(async () => {
-    const workspace = await createAccount(cleanEmail(email));
-    if (!workspace) throw new UserError("Email in use. Sign in");
-    await openSession(workspace);
+    await needHuman(human, "reset-password");
+    const sent = await startReset(email, await clientIp());
+    await rememberCode(sent.token);
+    emailResetCode(sent);
     return {};
   });
 }
 
-/** An email made on the sign-up screen opens its own shop; any other opens the main shop. */
-export async function signIn(email: string): Promise<ActionResult<object>> {
+export async function finishPasswordReset(code: string, password: string): Promise<ActionResult> {
   return guard(async () => {
-    await openSession((await findAccount(cleanEmail(email))) ?? MAIN_WORKSPACE);
+    const { sellerId, email } = await finishReset(await waitingCode(), text6(code), password);
+    await openSession(sellerId);
+    await forgetCode();
+    const origin = await getOrigin();
+    after(async () => {
+      try {
+        await sendEmail(email, passwordChangedMail(origin));
+      } catch (err) {
+        console.error("password changed email failed", (err as Error).message);
+      }
+    });
     return {};
   });
 }
 
-export async function endDemoSession(): Promise<void> {
-  (await cookies()).delete(SESSION_COOKIE);
+export async function logOut(): Promise<void> {
+  await closeSession();
 }
 
 /* ---------- shop ---------- */
@@ -117,10 +169,9 @@ export async function createShop(form: FormData): Promise<ActionResult<object>> 
     if (!phone) throw new UserError("Check the WhatsApp number");
     const base = slugify(name);
     if (!base) throw new UserError("Use letters in the name");
-    const workspace = await workspaceForWrite();
-    const slug = freeSlug(base, await slugsInUse(workspace));
+    if (await getShop()) throw new UserError("Shop already set up"); // before a photo is stored
+    const slug = freeSlug(base, await slugsLike(base));
     const location = text(form, "location").slice(0, 60);
-    const withSamples = form.get("samples") === "on";
     const logo = await savedLogo(form);
 
     await mutate((db) => {
@@ -139,10 +190,6 @@ export async function createShop(form: FormData): Promise<ActionResult<object>> 
         next_product_no: 1,
         created_at: now,
       };
-      if (withSamples) {
-        db.products = sampleProducts(db.shop, now);
-        db.shop.next_product_no = db.products.length + 1;
-      }
     });
     return {};
   });
@@ -155,16 +202,14 @@ export async function updateShop(form: FormData): Promise<ActionResult<object>> 
     if (name.length > 40) throw new UserError("Name: 40 characters max");
     const phone = normalisePhone(text(form, "phone"));
     if (!phone) throw new UserError("Check the WhatsApp number");
-    const slug = slugify(text(form, "slug"));
+    const slug = slugify(text(form, "slug").slice(0, 100));
     const problem = usernameProblem(slug);
     if (problem) throw new UserError(problem);
     const tagline = text(form, "tagline").slice(0, 120);
     const location = text(form, "location").slice(0, 60);
+    if (await slugTaken(slug, await sellerForWrite())) throw new UserError(`@${slug} is taken`);
     const logo = await savedLogo(form);
     const removeLogo = form.get("remove_logo") === "on";
-    if (await slugTaken(slug, await workspaceForWrite())) {
-      throw new UserError(`@${slug} is taken`);
-    }
 
     await mutate((db) => {
       if (!db.shop) throw new UserError("Set up your shop first");
@@ -192,21 +237,28 @@ function renameShop(shop: Shop, slug: string) {
 export async function checkUsername(
   raw: string,
 ): Promise<{ username: string; available: boolean; problem: string | null }> {
-  const username = slugify(raw).slice(0, 30);
+  const username = slugify(String(raw).slice(0, 100)).slice(0, 30);
   const problem = usernameProblem(username);
   if (problem) return { username, available: false, problem };
   const shop = await getShop();
   if (shop?.slug === username) return { username, available: true, problem: null };
-  const taken = await slugTaken(username, await workspaceForWrite());
+  const taken = await slugTaken(username, await sellerForWrite());
   return { username, available: !taken, problem: taken ? `@${username} is taken` : null };
+}
+
+/** For the setup screens: the username a shop with this name would get. */
+export async function suggestUsername(name: string): Promise<string> {
+  await sellerForWrite();
+  const base = slugify(String(name).slice(0, 40));
+  return base && freeSlug(base, await slugsLike(base));
 }
 
 export async function setUsername(raw: string): Promise<ActionResult<{ username: string }>> {
   return guard(async () => {
-    const username = slugify(raw).slice(0, 30);
+    const username = slugify(String(raw).slice(0, 100)).slice(0, 30);
     const problem = usernameProblem(username);
     if (problem) throw new UserError(problem);
-    if (await slugTaken(username, await workspaceForWrite())) throw new UserError(`@${username} is taken`);
+    if (await slugTaken(username, await sellerForWrite())) throw new UserError(`@${username} is taken`);
     await mutate((db) => {
       if (!db.shop) throw new UserError("Set up your shop first");
       renameShop(db.shop, username);
@@ -223,32 +275,37 @@ async function savedLogo(form: FormData): Promise<string | null> {
 
 /** Ticks "share your link" on the setup checklist the first time anything is shared. */
 export async function markShared(): Promise<void> {
-  let changed = false;
+  // customers share too, from the shop's pages, and they are not signed in
+  const shop = await getShop();
+  if (!shop) return;
+  after(() => tryCount("share", shop.id));
+  if (shop.shared_at) return;
   await mutate((db) => {
-    if (!db.shop || db.shop.shared_at) return;
-    db.shop.shared_at = new Date().toISOString();
-    changed = true;
+    if (db.shop) db.shop.shared_at ??= new Date().toISOString();
   });
-  if (changed) revalidatePath("/", "layout");
+  revalidatePath("/", "layout");
 }
 
 /* ---------- products ---------- */
 
-const IMAGE_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
 const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+/** Far more than a real shop needs; they only stop one account from filling the bucket and the database. */
+const MAX_PHOTOS_A_DAY = 300;
+const MAX_PRODUCTS = 1000;
 
 async function saveImage(file: File): Promise<string> {
-  const ext = IMAGE_TYPES[file.type];
-  if (!ext) throw new UserError("JPG, PNG or WebP only");
   if (file.size > MAX_IMAGE_BYTES) throw new UserError("Photo too large");
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const ext = sniffPhoto(bytes);
+  const pixels = photoPixels(bytes);
+  if (!ext || pixels === null) throw new UserError("JPG, PNG or WebP only");
+  if (pixels > MAX_PIXELS) throw new UserError("Photo too large");
+  if (!(await allow(query, "photos", await sellerForWrite(), MAX_PHOTOS_A_DAY, 24 * 60))) {
+    throw new UserError("Too many photos today. Try tomorrow");
+  }
   const name = `${uuidv7()}.${ext}`;
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  await fs.writeFile(path.join(/*turbopackIgnore: true*/ UPLOADS_DIR, name), Buffer.from(await file.arrayBuffer()));
+  await putPhoto(name, bytes);
   return name;
 }
 
@@ -263,6 +320,7 @@ export async function saveProduct(
     const price_kobo = parseNairaToKobo(text(form, "price"));
     if (price_kobo === null || price_kobo <= 0) throw new UserError("Add a price");
     const description = text(form, "description");
+    if (description.length > MAX_DESCRIPTION_CHARS) throw new UserError(`Description: ${MAX_DESCRIPTION_CHARS} characters max`);
     if (countWords(description) > MAX_DESCRIPTION_WORDS) {
       throw new UserError(`Description: ${MAX_DESCRIPTION_WORDS} words max`);
     }
@@ -272,7 +330,7 @@ export async function saveProduct(
     if (typedCategory.length > 40) throw new UserError("Category: 40 characters max");
     const category = findCategory(typedCategory)?.name ?? typedCategory;
     const options = orderOptions(category, cleanOptions(parseList(text(form, "options"))));
-    if (options.length > MAX_OPTIONS) throw new UserError(`${MAX_OPTIONS} sizes max`);
+    if (options.length > MAX_OPTIONS) throw new UserError(`${MAX_OPTIONS} options max`);
     const soldOut = form.get("sold_out") === "on";
     const keep = form.getAll("keep").filter((v): v is string => typeof v === "string");
     const files = form
@@ -281,8 +339,14 @@ export async function saveProduct(
     if (keep.length + files.length > MAX_IMAGES) {
       throw new UserError(`${MAX_IMAGES} photos max`);
     }
-    const uploaded: string[] = [];
-    for (const file of files) uploaded.push(await saveImage(file));
+    // before a photo is stored for nothing
+    await sellerForWrite();
+    const mine = await getShopData();
+    if (!mine) throw new UserError("Set up your shop first");
+    if (id ? !mine.products.some((p) => p.id === id) : mine.products.length >= MAX_PRODUCTS) {
+      throw new UserError(id ? "Not found" : `${MAX_PRODUCTS} products max`);
+    }
+    const uploaded = await Promise.all(files.map(saveImage));
 
     return mutate((db) => {
       if (!db.shop) throw new UserError("Set up your shop first");

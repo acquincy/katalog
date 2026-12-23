@@ -26,7 +26,7 @@ export function GET() {
     ],
     shortcuts: [
       { name: "Add", url: "/products/new" },
-      { name: "Share my shop", url: "/?tab=share" },
+      { name: "Share my shop", url: "/share" },
     ],
   };
   return Response.json(manifest, {

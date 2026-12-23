@@ -1,15 +1,12 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import { ImageResponse } from "next/og";
-import { initials } from "@/lib/catalog";
 import { LOGO } from "@/lib/logo";
-import { UPLOADS_DIR } from "@/lib/server/store";
+import { getPhoto } from "@/lib/server/media-storage";
 
 /**
  * Home-screen icons, drawn on request as PNGs (IDEA-WP-22-4): Katalog's own
- * three-moon K mark for the seller app, and for a shop its profile photo, or its
- * initials on violet when it has none. Icons are full-bleed squares: phones
- * round the corners themselves. `maskable` keeps the mark inside the safe zone.
+ * three-moon K mark, for the seller app and every shop alike (IDEA-WP-22-6).
+ * Icons are full-bleed squares: phones round the corners themselves.
+ * `maskable` keeps the mark inside the safe zone.
  */
 
 // Sticker look: one flat violet, no gradient (IDEA-WP-22-5)
@@ -45,42 +42,9 @@ export async function uploadDataUrl(logo: string | null | undefined): Promise<st
   if (!logo || !/^[\w-]+\.(jpe?g|png)$/i.test(logo)) return null;
   const type = PHOTO_TYPES[logo.split(".").pop()!.toLowerCase()];
   try {
-    const bytes = await fs.readFile(path.join(/*turbopackIgnore: true*/ UPLOADS_DIR, logo));
-    return `data:${type};base64,${bytes.toString("base64")}`;
+    const bytes = await getPhoto(logo);
+    return bytes && `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
   } catch {
     return null;
   }
-}
-
-export async function shopIcon(
-  shop: { name: string; logo?: string | null },
-  size: number,
-): Promise<ImageResponse> {
-  const photo = await uploadDataUrl(shop.logo);
-  return new ImageResponse(
-    photo ? (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffffff" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo} width={size} height={size} style={{ objectFit: "cover" }} alt="" />
-      </div>
-    ) : (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: VIOLET,
-          color: "white",
-          fontSize: Math.round(size * 0.4),
-          fontWeight: 800,
-          letterSpacing: "-0.04em",
-        }}
-      >
-        {initials(shop.name)}
-      </div>
-    ),
-    { width: size, height: size, headers: { "Cache-Control": "public, max-age=3600" } },
-  );
 }

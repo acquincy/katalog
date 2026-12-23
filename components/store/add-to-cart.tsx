@@ -71,6 +71,7 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
                     // Sticker: pills with the ink outline; the picked one is ink
                     "relative h-10 min-w-12 rounded-full px-3.5 text-sm font-bold outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-95",
                     selected ? "bg-ink text-white" : "ink-line bg-card text-ink",
+                    !selected && !gone && "hover:bg-secondary",
                     gone && "text-muted-foreground line-through opacity-50 shadow-[inset_0_0_0_1.5px_var(--muted-foreground)] active:scale-100",
                   )}
                 >
@@ -85,10 +86,11 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
         </section>
       )}
 
-      {/* Buying stays under the thumb on a phone, and sits in place on wider screens. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe md:static md:mt-6 md:border-0 md:bg-transparent md:p-0">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pt-3 md:px-0 md:pt-0">
-          <div className="ink-line flex h-11 shrink-0 items-center rounded-full bg-card">
+      {/* how many, on its own row above the button */}
+      {!soldOut && (
+        <section className="mt-5">
+          <h2 className="mb-2 text-sm font-semibold">How many</h2>
+          <div className="ink-line inline-flex h-11 items-center rounded-full bg-card">
             <button
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -115,6 +117,12 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
               <Plus className="size-4" strokeWidth={2.6} />
             </button>
           </div>
+        </section>
+      )}
+
+      {/* Buying stays under the thumb on a phone, and sits in place on wider screens. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe md:static md:mt-5 md:border-0 md:bg-transparent md:p-0">
+        <div className="mx-auto flex max-w-3xl px-4 pt-3 md:px-0 md:pt-0">
           <Button size="touch" className="min-w-0 flex-1 px-4" onClick={add} disabled={soldOut || (!needsChoice && left === 0)}>
             {soldOut
               ? "Sold out"

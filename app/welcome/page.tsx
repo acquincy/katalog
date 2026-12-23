@@ -4,13 +4,13 @@ import { Suspense } from "react";
 import { SetupWizard } from "@/components/seller/setup-wizard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isSignedIn } from "@/lib/server/session";
-import { getShop, slugsInUse, workspaceForWrite } from "@/lib/server/store";
+import { getShop } from "@/lib/server/store";
 
 export const metadata: Metadata = { title: "Open your shop" };
 
 export default function WelcomePage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-1 flex-col px-5 pt-6 pb-safe">
+    <main className="mx-auto flex min-h-svh w-full max-w-md flex-1 flex-col px-5 pt-6 pb-safe">
       <Suspense
         fallback={
           <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
@@ -30,6 +30,5 @@ export default function WelcomePage() {
 async function Welcome() {
   if (!(await isSignedIn())) redirect("/sign-up");
   if (await getShop()) redirect("/");
-  const taken = await workspaceForWrite().then(slugsInUse);
-  return <SetupWizard takenSlugs={taken} />;
+  return <SetupWizard />;
 }

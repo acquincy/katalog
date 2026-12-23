@@ -50,6 +50,10 @@ and a **Sold out** switch when editing a product.
 6. **Sign-in screens**: checker band with large tone-on-tone social-app coins; the "Preview" notes are removed
    (the screens are still a walk-through only, IDEA-WP-22-3).
 
+7. **Founder changes, 2026-12-23**: "Other" calls its list **Options** ("Red, or Pack of 6") instead of Sizes, and
+   the "Add your own" example follows the category. The "In stock" line is gone from the product page; "Sold out"
+   still shows.
+
 ## Impact on spec
 
 - Sections/lines that would change: none in KATALOG.md; web app only. Supersedes the look and fonts described

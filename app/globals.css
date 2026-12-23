@@ -146,13 +146,6 @@
     3px 3px 0 1.5px var(--ink);
 }
 
-/* Tone-on-tone checker for violet blocks: the shop card and the sign-in band. */
-@utility checker {
-  background-color: #5b34d9;
-  background-image: conic-gradient(#5230c8 25%, transparent 0 50%, #5230c8 0 75%, transparent 0);
-  background-size: 40px 40px;
-}
-
 /* Ink: black with a faint lift at the top, so it reads as a surface, not a hole. */
 /* The one translucent surface for anything pinned over scrolling content: a light
    tint of the page with what is beneath blurred through it, and no edge line. */
@@ -218,6 +211,12 @@
   h3 {
     @apply font-heading tracking-tight;
   }
+  /* Everything that can be pressed shows the hand, buttons as well as links. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="combobox"]:not(input) {
+    cursor: pointer;
+  }
   /* The typing cursor: purple and easy to spot, blinking in whichever field is ready to be filled. */
   input,
   textarea,
@@ -230,13 +229,6 @@
   select {
     font-size: max(16px, 1em);
   }
-}
-
-/* The violet hero: a soft glow in one corner and fine rings in the other. */
-@utility bg-hero {
-  background-color: #5b34d9;
-  background-image: conic-gradient(#5230c8 25%, transparent 0 50%, #5230c8 0 75%, transparent 0);
-  background-size: 40px 40px;
 }
 
 /* Cards: the Sticker edge (ink outline, hard offset shadow). Kept under the old name so every card picks it up. */
@@ -373,4 +365,1072 @@
     transparent 0 9px,
     color-mix(in oklch, currentColor 9%, transparent) 9px 10px
   );
+}
+
+/*
+ * The landing page (IDEA-WP-22-7), a day at the shop (IDEA-WP-22-12): white in the
+ * morning, violet at dusk, black at night. Each half of the day is one gradient, and
+ * dusk's violet lies behind both, so no line can show where they meet.
+ */
+.day {
+  background: #5b34d9;
+  overflow-x: clip;
+}
+.morning {
+  --dusk: 300px;
+  background: linear-gradient(
+    to bottom,
+    #ffffff 0,
+    #f3f0ff 700px,
+    #e8e0ff 32%,
+    #dacfff 54%,
+    #c9baff 74%,
+    #b19dfb calc(100% - var(--dusk)),
+    #5b34d9 100%
+  );
+  padding-bottom: var(--dusk);
+}
+.night {
+  --ring: #ffffff;
+  color: #ffffff;
+  background: linear-gradient(to bottom, #5b34d9 0, #4526a6 16%, #2f1884 34%, #1f1060 58%, #130a3a 78%, #0b0b10 100%);
+}
+.late,
+.day > footer {
+  --ring: #ffffff;
+  color: #ffffff;
+  background-color: var(--ink);
+}
+@media (min-width: 900px) {
+  .morning {
+    --dusk: 360px;
+  }
+}
+/* The shade a roof throws on what is below it. */
+.under-roof::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 70px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(44 22 128 / 0.2), rgb(44 22 128 / 0));
+}
+@media (min-width: 768px) {
+  .under-roof::before {
+    height: 110px;
+  }
+}
+
+/* The shelf of products: they stand on one long plank, prices hanging from its edge,
+   and drift past. Two copies of the row make the drift endless. */
+.stock {
+  --tall: 206px;
+  --gap: 44px;
+  --hung: 48px;
+  --pass: 95s;
+  position: relative;
+  overflow: hidden;
+}
+/* The shop at the foot of the page: smaller goods, a shorter row, the same walking pace. */
+.stock-night {
+  --tall: 148px;
+  --gap: 32px;
+  --pass: 68s;
+}
+.stock::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--hung) - 20px);
+  height: 18px;
+  background: #fff;
+  border-block: 1.5px solid var(--ink);
+}
+.stock-row {
+  position: relative;
+  display: flex;
+  width: max-content;
+  animation: stock-pass var(--pass) linear infinite;
+}
+.stock-row > ul {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: var(--gap);
+  min-width: 100vw;
+  padding-right: var(--gap);
+}
+.stock-row img {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: calc(var(--tall) * var(--size, 1));
+  margin-bottom: -3px;
+}
+@keyframes stock-pass {
+  to { transform: translateX(-50%); }
+}
+@media (hover: hover) {
+  .stock:hover .stock-row {
+    animation-play-state: paused;
+  }
+}
+@media (min-width: 768px) {
+  .stock {
+    --tall: 272px;
+    --gap: 84px;
+    --hung: 58px;
+  }
+  .stock-night {
+    --tall: 222px;
+    --gap: 68px;
+    --pass: 77s;
+  }
+  .stock::before {
+    bottom: calc(var(--hung) - 24px);
+    height: 22px;
+  }
+}
+
+/*
+ * The story stage fills the screen under the 60px bar and stays there while the page
+ * scrolls three screens past it, the sky changing behind. A phone's address bar comes
+ * and goes as the page moves: the stage is as tall as the screen without it
+ * (--stage-full), its contents fit the screen with it (--stage-h), and neither changes
+ * while the page is moving. GATE: IDEA-WP-22-11
+ */
+.story {
+  --bar: calc(60px + env(safe-area-inset-top, 0px));
+  --stage-h: calc(100vh - var(--bar));
+  --stage-full: var(--stage-h);
+  height: calc(var(--stage-full) + 250vh);
+}
+@supports (height: 100svh) {
+  .story {
+    --stage-h: calc(100svh - var(--bar));
+    --stage-full: calc(100lvh - var(--bar));
+    height: calc(var(--stage-full) + 250svh);
+  }
+}
+.story-stage {
+  top: var(--bar);
+  height: var(--stage-full);
+}
+/* The still picture: 9 scene units square, placed by the same sums as stallFrame(). */
+.stall-poster {
+  --unit: min(calc((var(--stage-h) - 235px) / 8.3), 14.8vw);
+  width: calc(var(--unit) * 9);
+  height: calc(var(--unit) * 9);
+  left: calc(50% - var(--unit) * 4.5);
+  top: calc((var(--stage-h) + 235px) / 2 - var(--unit) * 4.23);
+}
+/* The scattered pictures reach further out to the sides than the shop does. */
+.stall-poster.story-poster {
+  width: calc(var(--unit) * 10.8);
+  margin-left: calc(var(--unit) * -0.9);
+}
+.story-words {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 10;
+  padding-top: clamp(1.25rem, 4.5svh, 2.75rem);
+  perspective: 900px;
+  pointer-events: none;
+}
+/* Each set of words is a flap: it swings down into place and up out of the way. */
+.story-flap {
+  opacity: 0;
+  transform: translateY(1.5rem) rotateX(-55deg);
+  transform-origin: 50% 0;
+  transition:
+    opacity 180ms ease-out,
+    transform 260ms ease-in;
+}
+.story-words[data-past] .story-flap {
+  transform: translateY(-1.5rem) rotateX(55deg);
+}
+.story-words[data-on] .story-flap {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 260ms ease-out,
+    transform 620ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+@media (min-width: 900px) {
+  .stall-poster {
+    --unit: min(calc(var(--stage-h) * 0.114), 6.6vw);
+    left: calc(71.5% - var(--unit) * 4.5);
+    top: calc(var(--stage-h) * 0.515 - var(--unit) * 4.5);
+  }
+  .story-words {
+    height: var(--stage-h);
+    display: grid;
+    align-items: center;
+    padding-block: 0;
+  }
+}
+/* Section titles, the same down the whole page. */
+.land-title {
+  font-size: clamp(1.75rem, 8.2vw, 3rem);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+/* The hanging signs sway from the point where their strings meet. */
+.sign {
+  transform-origin: 50% 0;
+  animation: sway 5.5s ease-in-out infinite;
+}
+@keyframes sway {
+  0%, 100% { transform: perspective(1200px) rotateZ(-0.8deg) rotateY(-5deg); }
+  50% { transform: perspective(1200px) rotateZ(0.8deg) rotateY(5deg); }
+}
+.question::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 260ms ease-out, content-visibility 260ms allow-discrete;
+}
+.question[open]::details-content {
+  block-size: auto;
+}
+@supports (interpolate-size: allow-keywords) {
+  .question {
+    interpolate-size: allow-keywords;
+  }
+}
+/* The shutter over the lit shop at the foot of the page: down until it has been seen for a
+   moment, then all the way up, clear of everything on the shelf (opening-shutter.tsx). */
+.shutter {
+  background: repeating-linear-gradient(to top, #efeaff 0 22px, #cdbfff 22px 33px, #0b0b10 33px 34.5px);
+  transition: transform 2.4s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.shutter[data-open] {
+  transform: translateY(-101%);
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .shutter {
+    transform: translateY(-101%);
+    transition: none;
+  }
+}
+
+/*
+ * The sale's chat bubbles: thick slabs like the ones on the 3D stall, each turned a little
+ * towards the other. `--way` is the side the thickness shows on: 1 right, -1 left.
+ * They land one after another. GATE: IDEA-WP-22-7
+ */
+.bubble {
+  --way: 1;
+  --face: #ffffff;
+  --edge: #b3a0fa;
+  position: relative;
+  color: var(--ink);
+  background: var(--face);
+  border: 1.5px solid var(--ink);
+  border-radius: 22px;
+  box-shadow:
+    calc(var(--way) * 1px) 1px 0 var(--edge),
+    calc(var(--way) * 2px) 2px 0 var(--edge),
+    calc(var(--way) * 3px) 3px 0 var(--edge),
+    calc(var(--way) * 4px) 4px 0 var(--edge),
+    calc(var(--way) * 5px) 5px 0 var(--edge),
+    calc(var(--way) * 6px) 6px 0 var(--edge),
+    calc(var(--way) * 7px) 7px 0 var(--edge),
+    calc(var(--way) * 8px) 8px 0 var(--edge),
+    calc(var(--way) * 8px) 8px 0 1.5px var(--ink),
+    calc(var(--way) * 5px) 5px 0 1.5px var(--ink),
+    calc(var(--way) * 2px) 2px 0 1.5px var(--ink);
+  transform: perspective(900px) rotateY(calc(var(--way) * 7deg)) rotateX(2deg);
+}
+.bubble-mine {
+  --way: -1;
+  --face: #6d46ea;
+  --edge: #3f22a8;
+  color: #ffffff;
+}
+.bubble-tail {
+  position: absolute;
+  top: 100%;
+  left: 24px;
+  width: 30px;
+  height: 22px;
+  overflow: visible;
+}
+.bubble-mine > .bubble-tail {
+  left: auto;
+  right: 24px;
+  transform: scaleX(-1);
+}
+.bubble-row {
+  transform-origin: 0 100%;
+  transition:
+    opacity 260ms ease-out,
+    transform 620ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.bubble-row:has(> .bubble-mine) {
+  transform-origin: 100% 100%;
+}
+.bubble-row:nth-child(2) { transition-delay: 1.3s; }
+.bubble-row:nth-child(3) { transition-delay: 2.5s; }
+.bubble-row:nth-child(4) { transition-delay: 3.6s; }
+.bubbles[data-wait] > .bubble-row {
+  opacity: 0;
+  transform: translateY(18px) scale(0.8);
+  transition: none;
+}
+
+/* Less motion: no pinned stage. The stall is a picture and the chapters follow it as plain text. */
+@media (prefers-reduced-motion: reduce) {
+  .sign,
+  .stock-row {
+    animation: none;
+  }
+  .stock {
+    overflow-x: auto;
+  }
+  .story,
+  .story-stage {
+    height: auto;
+  }
+  .story-words {
+    position: relative;
+    display: block;
+    height: auto;
+    padding-block: 2.5rem;
+  }
+  .story-words[data-on] {
+    min-height: var(--stage-h);
+  }
+  .story-flap {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    pointer-events: auto;
+  }
+}
+
+/*
+ * The shop, carried from the landing page to every screen (IDEA-WP-22-8): thick
+ * coins and keys that press in, a roof that juts out, goods standing on planks, a
+ * shutter for anything closed or loading, signs that hang. All of it is plain CSS
+ * 3D, so a customer's phone downloads nothing extra for it. These rules sit outside
+ * the layers on purpose: they replace the flat outline utilities they sit beside.
+ */
+
+/* A coin: the violet edge is stacked under the face, and a press closes the gap. */
+.coin {
+  --edge: #3b2098;
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    inset 0 0 0 4px rgb(255 255 255 / 0.28),
+    0 1px 0 var(--edge),
+    0 2px 0 var(--edge),
+    0 3px 0 var(--edge),
+    0 4px 0 var(--edge),
+    0 5px 0 1px var(--ink);
+  perspective: 300px;
+  transition:
+    transform 110ms ease-out,
+    box-shadow 110ms ease-out;
+}
+.coin:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 0 0 1.5px var(--ink),
+    inset 0 0 0 4px rgb(255 255 255 / 0.28),
+    0 1px 0 1px var(--ink);
+}
+.coin:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 7px;
+}
+.coin-mark {
+  transition: transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@media (hover: hover) {
+  .coin:hover .coin-mark {
+    transform: rotateY(360deg);
+  }
+}
+
+/* The dashboard's silver: the seller's profile card and the Share button. */
+.silver-face,
+.home-tiles > :nth-child(3) {
+  background: linear-gradient(160deg, #e6e7eb, #bfc1c9);
+  color: var(--ink);
+}
+/* The seller's ID card (components/seller/shop-identity.tsx): drawn with a heavier line than the
+   cards round it, and the round picture in a white rim. GATE: IDEA-WP-22-17 */
+.id-card {
+  border: 2.5px solid var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+.id-rule {
+  border-width: 0;
+  border-color: var(--ink);
+}
+.id-rule.border {
+  border-width: 2.5px;
+}
+.id-rule.border-b {
+  border-bottom-width: 2.5px;
+}
+.id-rule.border-t {
+  border-top-width: 2.5px;
+}
+.id-photo {
+  width: 88px;
+  height: 88px;
+  margin: 6px;
+  box-shadow:
+    0 0 0 4px #ffffff,
+    0 0 0 6.5px var(--ink);
+}
+@media (min-width: 768px) {
+  .id-photo {
+    width: 140px;
+    height: 140px;
+  }
+}
+/* The dashboard's four buttons: Add product and View shop violet, Products white, Share silver. GATE: IDEA-WP-22-17 */
+.home-tiles > :not(:nth-child(3)) {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+.home-tiles > :nth-child(2) {
+  background-color: #ffffff;
+  color: var(--ink);
+}
+/* The icons stand on the button itself, large, pulled left so the drawing lines up with the name.
+   The plus fills less of its box than the others, so its box is bigger. */
+.tile-icon {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  margin-left: -5px;
+  color: #ffffff;
+}
+.tile-icon > svg {
+  width: 40px;
+  height: 40px;
+}
+.home-tiles > :nth-child(1) .tile-icon {
+  margin-left: -10px;
+}
+.home-tiles > :nth-child(1) .tile-icon > svg {
+  width: 52px;
+  height: 52px;
+}
+.home-tiles > :nth-child(2) .tile-icon,
+.home-tiles > :nth-child(3) .tile-icon {
+  color: var(--ink);
+}
+@media (min-width: 768px) {
+  .tile-icon {
+    height: 52px;
+  }
+  .tile-icon > svg {
+    width: 48px;
+    height: 48px;
+  }
+  .home-tiles > :nth-child(1) .tile-icon > svg {
+    width: 60px;
+    height: 60px;
+  }
+}
+
+/* A key: the big pill buttons stand 3px proud of the page and go down when pressed. */
+.key {
+  box-shadow:
+    inset 0 0 0 1.5px var(--key-line, var(--ink)),
+    0 3px 0 var(--key-line, var(--ink));
+  transition:
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    background-color 150ms;
+}
+.key:active:not([aria-haspopup]):not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 0 0 1.5px var(--key-line, var(--ink)),
+    0 0 0 var(--key-line, var(--ink));
+}
+.key:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+/*
+ * The signboard (components/signboard.tsx). Everything is sized from --r, the radius of
+ * the arch, so the arch and the board always meet. GATE: IDEA-WP-22-12
+ */
+.board {
+  --r: 42px;
+  --name: 34px;
+  --in: calc(var(--r) * 0.15);
+  --line: 2px;
+  --round: calc(var(--r) * 0.43);
+  --hook: var(--ink);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  container-type: inline-size;
+}
+.board[data-size="sm"] {
+  --r: 34px;
+  --name: 27px;
+}
+.board[data-size="lg"] {
+  --r: 44px;
+  --name: 41px;
+}
+.board-lit {
+  --line: 3px;
+  --hook: var(--lavender);
+}
+@media (min-width: 768px) {
+  .board[data-size="md"] {
+    --r: 56px;
+    --name: 54px;
+  }
+  .board[data-size="lg"] {
+    --r: 60px;
+    --name: 76px;
+  }
+}
+.board-face {
+  position: relative;
+  width: 100%;
+  padding-top: calc(var(--r) * 1.36);
+}
+.board-body {
+  position: relative;
+  padding: calc(var(--r) * 0.58) calc(var(--r) * 0.5) calc(var(--r) * 0.52);
+  border-radius: var(--round);
+  background: var(--ink);
+  color: #fff;
+  text-align: center;
+}
+.board-arch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--r) * 3);
+  height: calc(var(--r) * 1.6);
+  overflow: visible;
+  transform: translateX(-50%);
+}
+.board-mark {
+  position: absolute;
+  top: calc(var(--r) * 0.42);
+  left: 50%;
+  width: calc(var(--r) * 1.2);
+  height: calc(var(--r) * 1.2);
+  transform: translateX(-50%) rotate(-8deg);
+}
+.board-line {
+  --out: calc(var(--in) - var(--line) / 2);
+  --side: calc(var(--r) * 1.4935);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.board-line .board-arch {
+  top: calc(var(--r) * -1.36);
+}
+.board-line path {
+  stroke: var(--lavender);
+  stroke-width: var(--line);
+}
+.board-line i {
+  position: absolute;
+  top: var(--out);
+  bottom: var(--out);
+  border: var(--line) solid var(--lavender);
+}
+.board-line i:nth-child(1) {
+  left: var(--out);
+  right: calc(50% + var(--side) - 0.5px);
+  border-right: 0;
+  border-radius: calc(var(--round) - var(--in)) 0 0 calc(var(--round) - var(--in));
+}
+.board-line i:nth-child(2) {
+  right: var(--out);
+  left: calc(50% + var(--side) - 0.5px);
+  border-left: 0;
+  border-radius: 0 calc(var(--round) - var(--in)) calc(var(--round) - var(--in)) 0;
+}
+.board-line i:nth-child(3) {
+  inset-inline: calc(50% - var(--side) - 1px);
+  top: auto;
+  border-width: var(--line) 0 0;
+}
+/* The light: a second line under the first, blurred once and then only faded up and down. */
+.board-glow {
+  filter: drop-shadow(0 0 5px rgb(167 139 255 / 0.95)) drop-shadow(0 0 22px rgb(124 84 245 / 0.8));
+  animation: hum 5s ease-in-out infinite;
+}
+/* On a phone the light holds steady: fading a blur this size costs it frames while scrolling. */
+@media (pointer: coarse) {
+  .board-glow {
+    animation: none;
+  }
+}
+@keyframes hum {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+.board-name {
+  font-family: var(--font-display);
+  font-size: min(var(--name), calc(86cqw / (var(--letters) * 0.76)));
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.board-lit .board-name {
+  text-shadow:
+    0 0 6px rgb(255 255 255 / 0.6),
+    0 0 18px rgb(167 139 255 / 0.85),
+    0 0 48px #7c54f5;
+}
+/* Two rods, up behind the roof. */
+.board-rods {
+  position: absolute;
+  top: -70px;
+  left: 19%;
+  right: 19%;
+  height: calc(var(--r) * 1.36 + 78px);
+}
+.board-rods::before,
+.board-rods::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 8px;
+  background: var(--primary);
+  border-inline: 1.5px solid var(--ink);
+}
+.board-rods::before {
+  left: 0;
+}
+.board-rods::after {
+  right: 0;
+}
+.board-hang {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 14px;
+  max-width: 100%;
+  margin-top: -2px;
+}
+.hang {
+  position: relative;
+  max-width: 100%;
+  padding-top: 16px;
+  transform-origin: 50% 0;
+  animation: hang-sway 7s ease-in-out infinite;
+}
+/* the two hooks */
+.hang::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 21%;
+  right: 21%;
+  height: 17px;
+  border-inline: 3px solid var(--hook);
+}
+.hang:has(> :only-child:empty),
+.hang:empty {
+  display: none;
+}
+@keyframes hang-sway {
+  0%, 100% { transform: rotate(-1.1deg); }
+  50% { transform: rotate(1.1deg); }
+}
+
+/* The shop front: a roof as wide as the screen, or as the card, with the sign under it.
+   Roof and sign are sized to the height of the screen too, so products show below them. */
+.front {
+  --roof: clamp(58px, 9svh, 76px);
+  --over: 20px;
+  position: relative;
+}
+.front-wide {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow-x: clip;
+}
+.front-roof {
+  position: relative;
+  z-index: 2;
+  width: calc(100% + var(--over) * 2);
+  height: var(--roof);
+  margin-inline: calc(var(--over) * -1);
+}
+.front-ground {
+  position: relative;
+  margin-top: calc(var(--roof) * -0.24);
+  padding: calc(var(--roof) * 0.24 + 7px) 0 20px;
+  background: linear-gradient(to bottom, #d3c7ff, var(--background));
+}
+.front-ground::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--roof) * 0.7);
+  background: linear-gradient(to bottom, rgb(44 22 128 / 0.24), rgb(44 22 128 / 0));
+}
+.front-shut .board-rods {
+  top: -260px;
+  height: calc(var(--r) * 1.36 + 268px);
+}
+
+/*
+ * The shop sign (ShopFront in components/signboard.tsx): one solid board from wall to wall
+ * with the shop's picture in its arch. Everything is sized from --r, the arch's radius.
+ * GATE: IDEA-WP-22-14
+ */
+.shop-sign {
+  --r: clamp(46px, 6.4svh, 52px);
+  --name: 30px;
+  --rise: calc(var(--r) * 0.74);
+  --in: calc(var(--r) * 0.1);
+  position: relative;
+  color: #fff;
+  text-align: center;
+}
+.shop-board {
+  position: absolute;
+  inset: var(--rise) 0 0;
+  background: var(--ink);
+  box-shadow:
+    0 6px 0 #3f22a8,
+    0 7.5px 0 var(--ink),
+    0 16px 0 rgb(44 22 128 / 0.13);
+}
+/* the painted line: along the top on each side of the arch, and along the bottom */
+.shop-board i {
+  position: absolute;
+  height: 2px;
+  background: var(--lavender);
+}
+.shop-board i:nth-child(1) {
+  top: calc(var(--in) - 1px);
+  left: 0;
+  right: calc(50% + var(--r) * 1.1216 - 0.5px);
+}
+.shop-board i:nth-child(2) {
+  top: calc(var(--in) - 1px);
+  right: 0;
+  left: calc(50% + var(--r) * 1.1216 - 0.5px);
+}
+.shop-board i:nth-child(3) {
+  inset: auto 0 calc(var(--in) - 1px);
+}
+.shop-arch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--r) * 3);
+  height: calc(var(--r) * 2);
+  overflow: visible;
+  transform: translateX(-50%);
+}
+/* the two posts that hold the front up, from the roof down to the board */
+.shop-posts {
+  position: absolute;
+  top: calc(var(--roof) * -0.3 - 7px);
+  inset-inline: 5.5%;
+  height: calc(var(--roof) * 0.3 + 8px + var(--rise));
+}
+.shop-posts::before,
+.shop-posts::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 12px;
+  background: var(--primary);
+  border-inline: 1.5px solid var(--ink);
+}
+.shop-posts::before {
+  left: 0;
+}
+.shop-posts::after {
+  right: 0;
+}
+.shop-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  max-width: 640px;
+  margin-inline: auto;
+}
+.shop-picture {
+  position: relative;
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  padding: calc(var(--in) + 4px);
+}
+.shop-picture > :first-child {
+  width: 100%;
+  height: 100%;
+  font-size: calc(var(--r) * 0.43);
+  /* so a dark picture still has an edge on the black board */
+  box-shadow: 0 0 0 1px rgb(205 191 255 / 0.55);
+}
+/* the seal sits in a round boss of the sign itself, cut into the picture's corner */
+.shop-seal {
+  position: absolute;
+  left: 81%;
+  top: 80%;
+  width: calc(var(--r) * 0.86);
+  height: calc(var(--r) * 0.86);
+  padding: calc(var(--r) * 0.05);
+  border-radius: 999px;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+.shop-side {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  padding: calc(var(--rise) + 14px) 8px 0 14px;
+}
+.shop-side:last-child {
+  padding-inline: 14px 8px;
+}
+.sign-key {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  min-width: 44px;
+  padding-inline: 15px 17px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  outline: none;
+  transition: transform 120ms ease-out;
+}
+.sign-key:active {
+  transform: scale(0.95);
+}
+.sign-key:focus-visible {
+  outline: 2px solid var(--lavender);
+  outline-offset: 2px;
+}
+/* the icon alone, in the colour of the location and phone; the 44px around it still takes the tap */
+.sign-mark {
+  padding: 0;
+  background: none;
+  color: #d9d0ff;
+}
+@media (hover: hover) {
+  .sign-mark:hover {
+    color: #fff;
+  }
+}
+/* On a phone the button stands at the outer end. Not tied to it being the only child: an open
+   menu puts hidden elements beside its button, and the button must not move. */
+@media (max-width: 767px) {
+  .shop-side:first-child {
+    justify-content: flex-start;
+    padding-left: 17px;
+  }
+  .shop-side:last-child {
+    justify-content: flex-end;
+    padding-right: 17px;
+  }
+}
+.shop-words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 640px;
+  margin-inline: auto;
+  padding: 5px 20px calc(var(--in) + 11px);
+  container-type: inline-size;
+}
+.shop-about {
+  margin-top: 4px;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.front-boxed .shop-sign {
+  --r: 40px;
+  --name: 25px;
+}
+@media (min-width: 768px) {
+  .front-wide .shop-sign {
+    --r: clamp(52px, 7.2svh, 66px);
+    --name: 38px;
+  }
+  .front-wide .shop-side {
+    justify-content: flex-end;
+    padding: calc(var(--rise) + 16px) 26px 0 0;
+  }
+  .front-wide .shop-side:last-child {
+    justify-content: flex-start;
+    padding: calc(var(--rise) + 16px) 0 0 26px;
+  }
+  .front-wide .sign-key {
+    height: 48px;
+    min-width: 48px;
+    font-size: 16px;
+  }
+  .front-wide .shop-words {
+    padding-top: 6px;
+    padding-bottom: calc(var(--in) + 13px);
+  }
+  .front-wide .shop-about {
+    margin-top: 5px;
+    font-size: 17px;
+  }
+}
+.front-shut {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 240px;
+  overflow: clip;
+  margin-top: calc(var(--roof) * -0.24);
+  padding: calc(var(--roof) * 0.24 + 24px) 20px 24px;
+  border-bottom: 7px solid var(--ink);
+}
+@media (min-width: 768px) {
+  .front-wide {
+    --roof: clamp(76px, 12svh, 112px);
+    --over: 58px;
+  }
+  .front-wide .front-ground {
+    padding-top: calc(var(--roof) * 0.24 + 9px);
+  }
+  .front-wide .front-shut {
+    height: 300px;
+  }
+}
+.front-boxed {
+  --roof: 58px;
+  --over: 7px;
+}
+.front-boxed .front-ground {
+  border: 1.5px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  padding-bottom: 22px;
+}
+
+/* A roller shutter's slats: a shop still loading, closed, or about to open. */
+.slats {
+  background: repeating-linear-gradient(to bottom, #efeaff 0 11px, #cdbfff 11px 17px, #0b0b10 17px 18.5px);
+}
+/* Light passing down the slats while a page loads. */
+.slats-busy {
+  position: relative;
+  overflow: hidden;
+}
+.slats-busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.65), transparent);
+  animation: slat-light 1.3s ease-in-out infinite;
+}
+@keyframes slat-light {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(100%); }
+}
+
+/* Pop-ups and menus open on a hinge along their top edge, like a flap. */
+@theme {
+  --animate-flap: flap 420ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  --animate-pop-in: pop-in 380ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes flap {
+  from { opacity: 0; transform: perspective(900px) rotateX(-58deg); }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.5) rotate(-14deg); }
+}
+
+/* A till receipt: torn teeth along the bottom, with the ink line following them. */
+.receipt {
+  position: relative;
+  margin-bottom: 10px;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+.receipt::after {
+  content: "";
+  position: absolute;
+  inset-inline: -1.5px;
+  top: 100%;
+  height: 10px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M0 0 8 8.5 16 0' fill='white' stroke='%230b0b10' stroke-width='1.5'/%3E%3C/svg%3E")
+    0 0 / 16px 10px repeat-x;
+}
+
+/* The stall beside the sign-in forms: its stage starts 80px above the panel, because one line
+   of words needs less room than the story's do, and the floor ends 36px short of the bottom. */
+.auth-stage {
+  --stage-h: calc(max(100dvh, 640px) + 44px);
+}
+.auth-stage .stall-poster {
+  --unit: min(calc((var(--stage-h) - 235px) / 8.3), 8.32vw);
+  left: calc(50% - var(--unit) * 4.5);
+  top: calc((var(--stage-h) + 235px) / 2 - var(--unit) * 4.23);
+}
+
+/* Lines on the cart drop on to the counter one after another. */
+.cart-line {
+  transform-origin: 50% 0;
+  animation: flap 460ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+.cart-line:nth-child(2) { animation-delay: 70ms; }
+.cart-line:nth-child(3) { animation-delay: 140ms; }
+.cart-line:nth-child(n + 4) { animation-delay: 210ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-line,
+  .hang,
+  .board-glow,
+  .slats-busy::after,
+  .animate-flap,
+  .animate-pop-in {
+    animation: none;
+  }
+  .coin-mark {
+    transition: none;
+  }
+  .coin:hover .coin-mark {
+    transform: none;
+  }
 }

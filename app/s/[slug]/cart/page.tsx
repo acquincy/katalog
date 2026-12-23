@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { permanentRedirect } from "next/navigation";
 import { TearLine } from "@/components/catalogue";
+import { CountStep } from "@/components/count-step";
 import { ProductImage } from "@/components/product-image";
 import { CartView } from "@/components/store/cart-view";
 import { PoweredBy, ShopMissing, ShopTheme, StoreBar, StoreSkeleton } from "@/components/store/store-header";
@@ -12,7 +13,7 @@ import { cartTotal, decodeCart, resolveCart, type CartRow } from "@/lib/cart-lin
 import { formatNaira } from "@/lib/money";
 import { getOrigin } from "@/lib/server/origin";
 import { getPublicShop } from "@/lib/server/store";
-import type { Shop } from "@/lib/types";
+import type { PublicShop } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Cart", robots: { index: false } };
@@ -52,9 +53,11 @@ async function Cart({ params, searchParams }: { params: Params; searchParams: Se
     );
   }
 
+  // Only the customer's own cart counts: a cart link is mostly opened by the seller it was sent to.
   const origin = await getOrigin();
   return (
     <ShopTheme shop={shop}>
+      <CountStep slug={shop.slug} step="visit" />
       <StoreBar shop={shop} title="Cart" cart={false} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-36 sm:px-5 md:px-8 lg:pb-12">
         <CartView shop={shop} products={products} origin={origin} />
@@ -64,7 +67,7 @@ async function Cart({ params, searchParams }: { params: Params; searchParams: Se
 }
 
 /** What the seller (or anyone with the link) sees: the picks, read-only. */
-function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
+function SharedCart({ shop, rows }: { shop: PublicShop; rows: CartRow[] }) {
   if (rows.length === 0) {
     return (
       <div className="py-16 text-center">
@@ -82,8 +85,8 @@ function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
       <p className="text-[11px] font-bold tracking-[0.1em] text-primary uppercase">
         {count} {count === 1 ? "item" : "items"} picked
       </p>
-      <h1 className="mt-1 text-xl leading-tight font-extrabold tracking-[-0.03em]">Cart from {shop.name}</h1>
-      <section className="sticker mt-4 mr-[3px] rounded-xl bg-card">
+      <h1 className="mt-1 text-[1.625rem] leading-tight font-extrabold tracking-[-0.045em]">Cart from {shop.name}</h1>
+      <section className="receipt mt-4 mr-[3px]">
         <ul className="flex flex-col gap-3 p-4">
           {rows.map(({ line, product, variant, unit }) => (
             <li key={`${line.product_id}:${line.variant_id}`}>
@@ -107,7 +110,7 @@ function SharedCart({ shop, rows }: { shop: Shop; rows: CartRow[] }) {
           <span className="font-heading text-2xl font-bold tracking-[-0.03em] tabular-nums">{formatNaira(cartTotal(rows))}</span>
         </div>
       </section>
-      <p className="mt-3 text-sm text-muted-foreground">Prices are today&apos;s prices in the shop.</p>
+      <p className="mt-6 text-sm text-muted-foreground">Prices are today&apos;s prices in the shop.</p>
       <Link href={shopPath(shop)} className={cn(buttonVariants({ variant: "outline", size: "touch" }), "mt-5 w-[calc(100%-3px)]")}>
         Open {shop.name}
       </Link>
