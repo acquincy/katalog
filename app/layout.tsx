@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Space_Grotesk, Unbounded } from "next/font/google";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { Notices } from "@/components/notice";
+import { LOGO_PREVIEW } from "@/lib/logo";
 import "./globals.css";
 
 // Sticker: Unbounded for titles and the Katalog name, Space Grotesk for text
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   // absolute preview links need a fixed address; shop pages build theirs per request
   metadataBase: process.env.KATALOG_PUBLIC_URL ? new URL(process.env.KATALOG_PUBLIC_URL) : undefined,
-  openGraph: { siteName: "Katalog", images: [{ url: "/preview.png", width: 1200, height: 630 }] },
+  openGraph: { siteName: "Katalog", images: [LOGO_PREVIEW] },
   twitter: { card: "summary_large_image" },
 };
 

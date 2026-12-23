@@ -18,7 +18,7 @@ One row per idea file in `governance/inbox/` or `governance/reviewed/`.
 ## Ledger
 
 <!-- gate:register:begin -->
-_72 idea(s): 40 reviewed, 6 parked, 26 submitted. Generated 2026-12-23T15:12:47Z by `node tools/gate.mjs register`._
+_73 idea(s): 40 reviewed, 6 parked, 27 submitted. Generated 2026-12-23T19:38:10Z by `node tools/gate.mjs register`._
 
 | ID | Title | Origin | WP | Type | Spec refs | Status | Verdict | Outcome | Date |
 |---|---|---|---|---|---|---|---|---|---|
@@ -93,5 +93,6 @@ _72 idea(s): 40 reviewed, 6 parked, 26 submitted. Generated 2026-12-23T15:12:47Z
 | [IDEA-WP-22-18](inbox/IDEA-WP-22-18-admin-dashboard-that-watches-what-sellers.md) | Admin dashboard that watches what sellers put on the site | founder | WP-22 | scope | IDEA-WP-22-1, IDEA-WP-22-2, IDEA-WP-22-3, §10, §13.6 rules 9 and 13 | submitted |  |  | 2026-12-23 |
 | [IDEA-WP-22-19](inbox/IDEA-WP-22-19-production-backend-for-the-web-app.md) | Production backend for the web app: Postgres, R2, Resend, real sign-in and feedback | founder | WP-22 | scope | IDEA-WP-22-1, IDEA-WP-22-3, IDEA-WP-22-18, §7.2, §10 | submitted |  |  | 2026-12-23 |
 | [IDEA-WP-22-20](inbox/IDEA-WP-22-20-owner-metrics-as-the-admin-front.md) | Owner metrics as the admin front page | founder | WP-22 | scope | §7.2 | submitted |  |  | 2026-12-23 |
+| [IDEA-WP-22-21](inbox/IDEA-WP-22-21-katalog-link-preview-is-the-full.md) | Katalog link preview is the full K logo | founder | WP-22 | improvement | IDEA-WP-22-4 | submitted |  |  | 2026-12-23 |
 | [IDEA-AUDIT-1](reviewed/IDEA-AUDIT-1-week1-paas-staging-and-public-webhook-url.md) | Week-1 PaaS (staging + prod) not built; the real-phone demo has no public webhook URL | spec-auditor | WP-01 | scope | §14.3 line 5635, §13.1, §13.8, §13.9 line 5601 | reviewed | ALIGNED | [governance/BACKLOG.md](BACKLOG.md) | 2026-12-17 |
 <!-- gate:register:end -->

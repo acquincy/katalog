@@ -17,6 +17,12 @@ export const LOGO = {
   transform: "translate(16 16) scale(1.02) translate(-16.6 -16)",
 } as const;
 
+/**
+ * Katalog's own link preview. Chat apps remember a picture by its address, so
+ * raise `v` whenever the picture changes.
+ */
+export const LOGO_PREVIEW = { url: "/preview.png?v=2", width: 1200, height: 630, alt: "Katalog" };
+
 export type LogoTone = "purple" | "black";
 
 /** The full mark as a standalone SVG string, e.g. for public/icon.svg. */

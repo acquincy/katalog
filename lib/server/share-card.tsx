@@ -15,6 +15,8 @@ import { uploadDataUrl } from "@/lib/server/app-icon";
 
 export const CARD = { width: 1200, height: 630 } as const;
 
+const CACHE = { "Cache-Control": "public, max-age=600, stale-while-revalidate=86400" };
+
 /** A product photo or shop logo, as something the renderer can draw. */
 export async function cardPhoto(name: string | null | undefined): Promise<string | null> {
   if (!name) return null;
@@ -56,6 +58,22 @@ function Money({ text, size, color }: { text: string; size: number; color: strin
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Katalog's own link preview: the K logo and nothing else, solid white on
+ * violet. It sits in the middle because some apps crop the card to a square.
+ * GATE: IDEA-WP-22-21
+ */
+export function logoCard(): ImageResponse {
+  return new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: LOGO.purple }}>
+        <Mark size={600} />
+      </div>
+    ),
+    { ...CARD, headers: CACHE },
   );
 }
 
@@ -187,6 +205,6 @@ export function shareCard({
         )}
       </div>
     ),
-    { ...CARD, headers: { "Cache-Control": "public, max-age=600, stale-while-revalidate=86400" } },
+    { ...CARD, headers: CACHE },
   );
 }

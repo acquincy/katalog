@@ -4,6 +4,7 @@ import { CHAPTERS } from "@/components/landing/chapters";
 import { NameYourShop } from "@/components/landing/name-your-shop";
 import { Between, LandingBar, LandingFooter, Opening, OpenUp, Questions, Shelf } from "@/components/landing/sections";
 import { StoryStage } from "@/components/landing/story-stage";
+import { LOGO_PREVIEW } from "@/lib/logo";
 
 const title = "Katalog: your phone is now a shop";
 const description = "Stop sending pictures one by one. Send your shop.";
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: "/" },
-  openGraph: { title, description, siteName: "Katalog", url: "/", images: [{ url: "/preview.png", width: 1200, height: 630 }] },
+  openGraph: { title, description, siteName: "Katalog", url: "/", images: [LOGO_PREVIEW] },
 };
 
 /**
