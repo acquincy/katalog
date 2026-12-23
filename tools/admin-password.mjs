@@ -1,5 +1,5 @@
 // Sets the password for /admin: pnpm admin:password
-// Asks for it twice (nothing shows as you type) and saves only its hash, in .env.local,
+// Asks for it twice (each letter shows as a *) and saves only its hash, in .env.local,
 // which git ignores. Changing it signs every admin browser out. GATE: IDEA-WP-22-18
 import { promises as fs } from "node:fs";
 import path from "node:path";
@@ -30,8 +30,13 @@ function ask(question) {
           stdout.write("\n");
           return resolve(typed);
         }
-        if (ch === "\u007f" || ch === "\b") typed = typed.slice(0, -1);
-        else if (ch >= " ") typed += ch;
+        if (ch === "\u007f" || ch === "\b") {
+          if (typed) stdout.write("\b \b");
+          typed = typed.slice(0, -1);
+        } else if (ch >= " ") {
+          typed += ch;
+          stdout.write("*");
+        }
       }
     };
     stdin.on("data", onData);
