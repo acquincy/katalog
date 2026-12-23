@@ -4,7 +4,7 @@
   "private": true,
   "description": "Katalog - a mobile-first seller dashboard and shareable shop link for Nigerian sellers.",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "packageManager": "pnpm@10.33.2",
   "scripts": {
