@@ -6,13 +6,14 @@ import { TearLine } from "@/components/catalogue";
 import { TrolleyIcon } from "@/components/sticker";
 import { ProductImage } from "@/components/product-image";
 import { QtyNumber } from "@/components/store/qty-number";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { productPath, shopPath } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
+import { count } from "@/lib/count";
 import { cartMessage, cartTotal, encodeCart, resolveCart } from "@/lib/cart-link";
 import { formatNaira } from "@/lib/money";
 import { whatsappLink } from "@/lib/phone";
-import type { Product, Shop } from "@/lib/types";
+import type { Product, PublicShop } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
  * GATE: IDEA-WP-22-5 - Sticker look: the BUY button is violet (no green), and
  * the explaining note about WhatsApp is gone.
  */
-export function CartView({ shop, products, origin }: { shop: Shop; products: Product[]; origin: string }) {
+export function CartView({ shop, products, origin }: { shop: PublicShop; products: Product[]; origin: string }) {
   const cart = useCart(shop.slug);
   const rows = resolveCart(cart.lines, products);
   const gone = cart.lines.length - rows.length;
@@ -32,10 +33,10 @@ export function CartView({ shop, products, origin }: { shop: Shop; products: Pro
   if (rows.length === 0) {
     return (
       <div className="mx-auto max-w-sm py-16 text-center">
-        <span className="ink-line mx-auto grid size-14 -rotate-3 place-items-center rounded-[10px] bg-lavender text-ink">
-          <TrolleyIcon className="size-6" />
+        <span className="coin mx-auto grid size-24 animate-pop-in place-items-center rounded-full bg-lavender text-ink">
+          <TrolleyIcon className="size-11" />
         </span>
-        <h1 className="mt-5 text-xl leading-tight font-extrabold tracking-[-0.03em]">Your cart is empty</h1>
+        <h1 className="mt-8 text-xl leading-tight font-extrabold tracking-[-0.03em]">Your cart is empty</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {gone > 0 ? "The items you picked are no longer available." : "Add something you like and it shows up here."}
         </p>
@@ -50,6 +51,7 @@ export function CartView({ shop, products, origin }: { shop: Shop; products: Pro
   const send = (
     <a
       href={overStock ? undefined : whatsappLink(shop.phone, cartMessage(shop.name, rows, cartUrl))}
+      onClick={() => count(shop.slug, "buy")}
       target="_blank"
       rel="noopener noreferrer"
       aria-disabled={overStock}
@@ -67,23 +69,19 @@ export function CartView({ shop, products, origin }: { shop: Shop; products: Pro
     <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-10">
       <section>
         <div className="mb-3 flex items-center justify-between gap-3 pr-[3px]">
-          <h1 className="text-xl leading-tight font-extrabold tracking-[-0.03em]">Your cart ({cart.count})</h1>
-          <button
-            type="button"
-            onClick={() => cart.clear()}
-            className="ink-line relative h-9 shrink-0 rounded-full bg-card px-3.5 text-[13px] font-semibold text-ink outline-none transition-transform after:absolute after:inset-x-0 after:-inset-y-1 hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
-          >
+          <h1 className="text-[1.625rem] leading-tight font-extrabold tracking-[-0.045em] md:text-4xl">Your cart ({cart.count})</h1>
+          <Button type="button" variant="outline" size="chip" onClick={() => cart.clear()}>
             Clear
-          </button>
+          </Button>
         </div>
         <ul className="flex flex-col gap-3.5 pr-[3px]">
           {rows.map(({ line, product, variant, stock, unit }) => (
             <li
               key={`${line.product_id}:${line.variant_id}`}
-              className="sticker flex gap-3 rounded-xl bg-card p-2.5"
+              className="cart-line sticker flex gap-3 rounded-xl bg-card p-2.5"
             >
-              <Link href={productPath(shop, product)} className="shrink-0">
-                <ProductImage image={product.images[0]} name={product.name} sizes="thumb" className="aspect-3/4 w-[72px] rounded-lg" />
+              <Link href={productPath(shop, product)} className="shrink-0 pt-0.5 pr-1.5 pl-1">
+                <ProductImage image={product.images[0]} name={product.name} sizes="thumb" className="sticker aspect-3/4 w-[72px] -rotate-2 rounded-lg" />
               </Link>
               <div className="flex min-w-0 flex-1 flex-col py-0.5">
                 <p className="line-clamp-2 text-[15px] leading-snug font-bold">{product.name}</p>
@@ -102,9 +100,11 @@ export function CartView({ shop, products, origin }: { shop: Shop; products: Pro
                   type="button"
                   onClick={() => cart.setQty(line.product_id, line.variant_id, 0)}
                   aria-label={`Remove ${product.name}`}
-                  className="-mt-1.5 -mr-1.5 grid size-11 place-items-center rounded-full text-ink outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group/chip -mt-[5px] -mr-[5px] grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Trash2 className="size-4" strokeWidth={2.2} />
+                  <span className="ink-line grid size-[34px] place-items-center rounded-full bg-card text-ink transition-transform group-hover/chip:bg-secondary group-active/chip:scale-90">
+                    <Trash2 className="size-4" strokeWidth={2.2} />
+                  </span>
                 </button>
                 <div className="ink-line flex h-11 items-center rounded-full bg-card">
                   <button
@@ -144,7 +144,7 @@ export function CartView({ shop, products, origin }: { shop: Shop; products: Pro
       </section>
 
       {/* Wide screens: the total and the button sit beside the list. */}
-      <aside className="sticker mr-[3px] hidden rounded-xl bg-card lg:sticky lg:top-24 lg:block">
+      <aside className="receipt mr-[3px] hidden lg:sticky lg:top-24 lg:block">
         <div className="p-5 pb-4">
           <h2 className="text-base font-extrabold tracking-[-0.03em]">Summary</h2>
           <div className="mt-3 flex justify-between text-sm text-muted-foreground">

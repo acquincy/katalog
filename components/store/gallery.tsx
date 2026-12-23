@@ -26,7 +26,7 @@ export function Gallery({ images, name, badge }: { images: string[]; name: strin
     el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   }
 
-  const frame = "sticker relative mr-[3px] mb-[3px] overflow-hidden rounded-xl bg-grape";
+  const frame = "relative overflow-hidden rounded-[14px] bg-grape";
 
   if (images.length <= 1) {
     return (
@@ -69,8 +69,8 @@ export function Gallery({ images, name, badge }: { images: string[]; name: strin
             aria-label={`Show photo ${i + 1}`}
             aria-current={i === index}
             className={cn(
-              "overflow-hidden rounded-lg outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-              i === index ? "shadow-[0_0_0_2px_var(--primary)]" : "shadow-[0_0_0_1.5px_var(--ink)] hover:opacity-80",
+              "overflow-hidden rounded-[10px] outline-none transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              i === index ? "shadow-[0_0_0_2px_var(--primary)]" : "opacity-70 hover:opacity-100",
             )}
           >
             <ProductImage image={image} name="" sizes="thumb" className="aspect-3/4 w-14" />

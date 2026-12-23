@@ -42,7 +42,7 @@ export function LogoPicker({
         />
       </label>
       <input id={id} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="sr-only" />
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Button
           type="button"
           variant="outline"
@@ -52,13 +52,9 @@ export function LogoPicker({
           {hasPhoto ? "Change photo" : "Add photo"}
         </Button>
         {hasPhoto && (
-          <button
-            type="button"
-            onClick={() => onChange(null, Boolean(shop.logo))}
-            className="px-1 text-sm font-medium text-muted-foreground underline underline-offset-4"
-          >
+          <Button type="button" variant="destructive" size="touch-sm" onClick={() => onChange(null, Boolean(shop.logo))}>
             Remove
-          </button>
+          </Button>
         )}
       </div>
     </div>

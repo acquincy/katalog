@@ -1,4 +1,5 @@
 import { formatNaira } from "./money";
+import { samplePhotoKey, samplePhotoPath } from "./sample-photos";
 import type { Product, Shop, Variant } from "./types";
 
 /** Pure helpers shared by the seller screens and the public shop. */
@@ -103,13 +104,6 @@ export function isSoldOut(product: Product): boolean {
   return totalStock(product) === 0;
 }
 
-export function stockLabel(product: Product): string {
-  const stock = totalStock(product);
-  if (stock === null) return "In stock";
-  if (stock === 0) return "Sold out";
-  return `${stock} left`;
-}
-
 /** The first free link for a name: amaka-styles, then amaka-styles-2, -3 ... */
 export function freeSlug(base: string, taken: Iterable<string>): string {
   const used = new Set(taken);
@@ -127,8 +121,8 @@ export function productPath(shop: Pick<Shop, "slug">, product: Pick<Product, "co
 }
 
 export function mediaPath(name: string): string {
-  // sample-<key>.png are the drawn dummy photos of the sample products
-  if (name.startsWith("sample-")) return `/sample-photo/${name}`;
+  const sample = samplePhotoKey(name);
+  if (sample) return samplePhotoPath(sample);
   return `/media/${name}`;
 }
 
@@ -208,6 +202,11 @@ export type ShareTarget = {
   handle: string;
   /** file name under /media, when there is a photo to post with it */
   image: string | null;
+  /** the shop's name, and the price as shown; null when the whole shop is shared */
+  shop: string;
+  price: string | null;
+  /** every photo a TikTok post can show, cover first */
+  photos: string[];
 };
 
 export function productShareTarget(shop: Shop, product: Product, origin: string): ShareTarget {
@@ -218,16 +217,47 @@ export function productShareTarget(shop: Shop, product: Product, origin: string)
     caption: productCaption(product, url),
     handle: `@${shop.slug}`,
     image: product.images[0] ?? null,
+    shop: shop.name,
+    price: priceLabel(product),
+    photos: product.images,
   };
 }
 
-export function shopShareTarget(shop: Shop, origin: string): ShareTarget {
+export function shopShareTarget(shop: Shop, origin: string, products: Product[] = []): ShareTarget {
   const url = `${origin}${shopPath(shop)}`;
-  return { title: shop.name, url, caption: shopCaption(shop, url), handle: `@${shop.slug}`, image: null };
+  return {
+    title: shop.name,
+    url,
+    caption: shopCaption(shop, url),
+    handle: `@${shop.slug}`,
+    image: null,
+    shop: shop.name,
+    price: null,
+    photos: coverPhotos(products, 4),
+  };
+}
+
+/** The first photo of each product a customer can buy now, up to `most`. */
+export function coverPhotos(products: Product[], most: number): string[] {
+  return products
+    .filter((p) => p.is_active && !isSoldOut(p))
+    .flatMap((p) => p.images.slice(0, 1))
+    .slice(0, most);
+}
+
+/** TikTok captions cannot carry a working link, so they point to the one in the seller's bio. */
+export function tiktokCaption(caption: string, url: string): string {
+  const words = caption
+    .replaceAll(url, "")
+    .replace(/(See everything and order here|Order here)?\s*👉?\s*$/u, "")
+    .trimEnd();
+  return `${words}\n\nOrder from the link in my bio.`.trimStart();
 }
 
 /** The most words a description may hold. */
 export const MAX_DESCRIPTION_WORDS = 50;
+/** And the most letters, or one "word" could be a book. The database refuses more too. */
+export const MAX_DESCRIPTION_CHARS = 600;
 
 export function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;

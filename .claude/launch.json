@@ -4,13 +4,19 @@
     {
       "name": "katalog",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev"],
+      "runtimeArgs": [
+        "dev"
+      ],
       "port": 3000
     },
     {
       "name": "katalog-prod",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["start", "-p", "3100"],
+      "runtimeArgs": [
+        "start",
+        "-p",
+        "3100"
+      ],
       "port": 3100
     }
   ]

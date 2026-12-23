@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Loader2, MapPin, Pencil, Phone, X } from "lucide-react";
+import { Camera, Check, Loader2, Pencil, X } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
-import { toast } from "@/components/notice";
 import { checkUsername, setUsername } from "@/app/actions";
-import { copyText } from "@/components/copy-button";
-import { ShopCard, ShopName, StoreIcon } from "@/components/sticker";
+import { Wordmark } from "@/components/catalogue";
+import { ShopAvatar } from "@/components/shop-avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { localPhone } from "@/lib/phone";
@@ -15,89 +14,77 @@ import type { Shop } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * The seller's own shop card at the top of the home screen. It is the same card
- * customers see: the striped roof, the checker, the name with its K badge, the
- * description, then the location and phone by their icons. On top of that the
- * seller gets the @username as a sticker (tap it to change it) and three pills:
- * View shop, Edit and copy link. GATE: IDEA-WP-22-5
+ * The seller's profile, the first thing on their dashboard, made like an ID card lying on
+ * its side: "Seller ID" alone on a violet band, the shop's picture in a circle on the left
+ * (the camera at its bottom changes it) with its details beside it, and Katalog, who gives
+ * the card out, at the foot with Edit profile. The body is the same silver as the Share
+ * button. It stays short, so the buttons below it show on a phone's first screen: what the
+ * shop sells takes two lines at most here. GATE: IDEA-WP-22-17
  */
 export function ShopIdentity({
   shop,
-  shopUrl,
-  shopPath,
+  className,
 }: {
   shop: Pick<Shop, "name" | "slug" | "tagline" | "location" | "phone" | "logo">;
-  shopUrl: string;
-  shopPath: string;
+  className?: string;
 }) {
-  const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
 
-  async function copy() {
-    if (!(await copyText(shopUrl))) return void toast.error("Couldn’t copy");
-    setCopied(true);
-    toast.copied("Link copied");
-    window.setTimeout(() => setCopied(false), 1600);
-  }
-
-  const onViolet =
-    "inline-flex h-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)] outline-none transition-transform hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white active:scale-95";
-
   return (
-    <ShopCard className="mr-[3px] mb-[3px]">
-      <div className="flex flex-col items-start gap-2 px-4 pt-3 pb-4">
-        <h1 className="max-w-full font-heading text-[1.625rem] leading-[1.12] font-extrabold tracking-[-0.03em] break-words">
-          <ShopName name={shop.name} />
-        </h1>
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          aria-label={`Change username @${shop.slug}`}
-          className="ink-line inline-flex h-[26px] max-w-full -rotate-2 items-center rounded-full bg-lavender px-[11px] text-[13px] font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white active:scale-95"
-        >
-          <span className="truncate">@{shop.slug}</span>
-        </button>
-        {shop.tagline && <p className="text-sm leading-snug">{shop.tagline}</p>}
-        <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold">
-          {shop.location && (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <MapPin aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
-              <span className="truncate">{shop.location}</span>
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-            <Phone aria-hidden className="size-[15px] shrink-0" strokeWidth={2.2} />
-            {localPhone(shop.phone)}
-          </span>
-        </div>
+    <section aria-label="Your profile" className={cn("id-card silver-face flex flex-col overflow-hidden rounded-xl", className)}>
+      <p className="id-rule shrink-0 border-b bg-primary py-2.5 text-center font-heading text-lg leading-none font-extrabold tracking-[-0.02em] text-white md:py-3 md:text-2xl">
+        Seller ID
+      </p>
 
-        <div className="mt-2 flex max-w-full flex-wrap items-center gap-2">
-          <Link
-            href={shopPath}
-            target="_blank"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-white pr-[18px] pl-[13px] text-sm font-semibold text-ink outline-none transition-transform focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary active:scale-95"
-          >
-            <StoreIcon className="text-primary" />
-            View shop
-          </Link>
-          <Link href="/settings" className={cn(onViolet, "gap-2 pr-[18px] pl-[13px]")}>
-            <Pencil aria-hidden className="size-4" strokeWidth={2.2} />
-            Edit
-          </Link>
+      <div className="grid flex-1 grid-cols-[auto_minmax(0,1fr)] content-center items-center gap-x-3 px-3 py-2.5 md:gap-x-6 md:p-5">
+        <Link
+          href="/settings?edit=photo"
+          aria-label={shop.logo ? "Change profile photo" : "Add profile photo"}
+          className="group relative mb-1.5 rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring focus-visible:ring-offset-[6px]"
+        >
+          <ShopAvatar shop={shop} className="id-photo text-[30px] ring-0 md:text-5xl" />
+          <span className="id-rule absolute -bottom-2 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border bg-card text-ink md:size-10">
+            <Camera aria-hidden className="size-[18px] transition-transform group-active:scale-90 md:size-5" strokeWidth={2.4} />
+          </span>
+        </Link>
+
+        <div className="min-w-0">
+          <h1 className="text-[19px] leading-[1.1] font-extrabold tracking-[-0.045em] [overflow-wrap:anywhere] md:text-[32px]">{shop.name}</h1>
           <button
             type="button"
-            onClick={copy}
-            aria-label={copied ? "Link copied" : "Copy link"}
-            title="Copy link"
-            className={cn(onViolet, "size-10")}
+            onClick={() => setEditing(true)}
+            aria-label={`Change username @${shop.slug}`}
+            className="relative mt-1 block max-w-full rounded-md text-[15px] font-bold text-primary underline decoration-primary/50 decoration-2 underline-offset-[3px] outline-none after:absolute after:-inset-x-2 after:-inset-y-2 hover:decoration-primary focus-visible:ring-2 focus-visible:ring-ring md:text-lg"
           >
-            {copied ? <Check className="size-4" strokeWidth={2.4} /> : <Copy className="size-4" strokeWidth={2.2} />}
+            <span className="block truncate">@{shop.slug}</span>
           </button>
+          {shop.tagline && <p className="mt-1 line-clamp-2 text-sm leading-snug font-semibold [overflow-wrap:anywhere] md:text-base">{shop.tagline}</p>}
+          <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-2 md:mt-4 md:gap-x-8">
+            <Detail label="WhatsApp">{localPhone(shop.phone)}</Detail>
+            {shop.location && <Detail label="Location">{shop.location}</Detail>}
+          </dl>
         </div>
       </div>
 
+      <div className="id-rule mx-3 flex shrink-0 items-center justify-between gap-3 border-t pt-2 pb-2.5 md:mx-5 md:pt-3 md:pb-4">
+        <Wordmark className="gap-2 text-[15px] font-extrabold md:text-lg" />
+        <Button variant="outline" size="touch-sm" nativeButton={false} render={<Link href="/settings" />} className="font-bold">
+          <Pencil strokeWidth={2.4} /> Edit profile
+        </Button>
+      </div>
+
       <UsernameDialog open={editing} onOpenChange={setEditing} shop={shop} />
-    </ShopCard>
+    </section>
+  );
+}
+
+/** One line of the card: what it is, small, over what it says. */
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] leading-none font-bold text-ink/65 md:text-xs">{label}</dt>
+      <dd className="mt-1 text-[13px] leading-snug font-bold [overflow-wrap:anywhere] md:text-base">{children}</dd>
+    </div>
   );
 }
 

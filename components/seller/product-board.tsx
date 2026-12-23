@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Ellipsis, Eye, EyeOff, Pencil, Plus, Send, Trash2 } from "lucide-react";
 import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "@/components/notice";
 import { deleteProduct, setProductActive, setProductPrice } from "@/app/actions";
-import { Carousel } from "@/components/carousel";
 import { MoneyInput } from "@/components/money-input";
 import { ProductImage } from "@/components/product-image";
+import { ProductList, SortSelect, ViewSelect, itemClass, titleClass } from "@/components/product-list";
 import { ShareDrawer } from "@/components/share-sheet";
 import {
   AlertDialog,
@@ -31,29 +30,30 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { isSoldOut, priceLabel, productShareTarget } from "@/lib/catalog";
 import { koboToInput } from "@/lib/money";
+import { arrange, type ProductSort, type ProductView } from "@/lib/product-view";
 import type { Product, Shop } from "@/lib/types";
+import { useProductView } from "@/lib/use-product-view";
 import { cn } from "@/lib/utils";
 
 /**
- * The Products tab: large product cards in a row that swipes sideways.
+ * The Products page: the seller's products in the view they picked, the same four the
+ * customer has, each with hide, price and the ⋯ menu. GATE: IDEA-WP-22-16
  * GATE: IDEA-WP-22-5 - the Sticker design has no Sections row here; a product's
  * category is picked on its own form now, and the customer's shop still groups
- * by it. (The Add button lives beside the tabs, in home-tabs.tsx.)
+ * by it. (The Add button is in the page's header.)
  */
 export function ProductBoard({
   shop,
   products,
   origin,
-  justAdded,
 }: {
   shop: Shop;
   products: Product[];
   origin: string;
-  /** a product created a moment ago: open its share sheet straight away */
-  justAdded?: string;
 }) {
-  const router = useRouter();
-  const [sharing, setSharing] = useState<string | null>(justAdded ?? null);
+  const [sharing, setSharing] = useState<string | null>(null);
+  const { view, shown, options, setView } = useProductView("seller");
+  const [sort, setSort] = useState<ProductSort>("new");
   const [pricing, setPricing] = useState<Product | null>(null);
   const [price, setPrice] = useState("");
   const [deleting, setDeleting] = useState<Product | null>(null);
@@ -100,48 +100,61 @@ export function ProductBoard({
   return (
     <div>
       {list.length === 0 ? (
-        <Link
-          href="/products/new"
-          className="sticker group mr-[3px] mb-[3px] flex flex-col items-center rounded-xl bg-card px-6 py-12 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="grid size-14 place-items-center rounded-full bg-primary text-white transition-transform group-active:scale-95">
-            <Plus className="size-7" strokeWidth={2.4} />
-          </span>
-          <span className="mt-4 font-heading text-base font-bold tracking-[-0.02em]">Add your first product</span>
+        <Link href="/products/new" className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          {/* nothing yet: one coin where the first product goes, and room beside it */}
+          <ul className="grid grid-cols-3 gap-3.5 md:gap-6">
+            {[0, 1, 2].map((i) => (
+              <li key={i}>
+                <span
+                  className={cn(
+                    "grid aspect-3/4 place-items-center rounded-xl md:max-h-72 md:w-full",
+                    i === 1 ? "bg-grape" : "border-[1.5px] border-dashed border-ink/45",
+                  )}
+                >
+                  {i === 1 && (
+                    <span className="coin grid size-14 place-items-center rounded-full bg-primary text-white">
+                      <Plus className="size-7" strokeWidth={2.4} />
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <span className="mt-3 block text-center font-heading text-base font-bold tracking-[-0.02em]">Add your first product</span>
         </Link>
       ) : (
-        <Carousel
-          label="Products"
-          className="-mx-4 scroll-pl-4 px-4 sm:-mx-5 sm:scroll-pl-5 sm:px-5 md:mx-0 md:grid md:grid-cols-3 md:gap-5 md:overflow-visible md:px-0 md:pr-[3px] lg:grid-cols-4"
-        >
-          {list.map((product) => (
-            <ProductTile
-              key={product.id}
-              product={product}
-              highlight={product.id === justAdded}
-              busy={pending}
-              onToggle={() => toggle(product)}
-              onShare={() => setSharing(product.id)}
-              onPrice={() => {
-                setPricing(product);
-                setPrice(koboToInput(product.price_kobo));
-              }}
-              onDelete={() => setDeleting(product)}
-            />
-          ))}
-        </Carousel>
+        <>
+          <div className="mb-3 flex items-center gap-2 md:mb-5">
+            <p className="mr-auto text-sm font-semibold text-muted-foreground tabular-nums">
+              {list.length} {list.length === 1 ? "product" : "products"}
+            </p>
+            <ViewSelect shown={shown} options={options} onChange={setView} />
+            <SortSelect sort={sort} onChange={setSort} />
+          </div>
+          <ProductList view={view} turn={sort}>
+            {arrange(list, sort).map((product) => (
+              <ProductTile
+                key={product.id}
+                view={view}
+                product={product}
+                busy={pending}
+                onToggle={() => toggle(product)}
+                onShare={() => setSharing(product.id)}
+                onPrice={() => {
+                  setPricing(product);
+                  setPrice(koboToInput(product.price_kobo));
+                }}
+                onDelete={() => setDeleting(product)}
+              />
+            ))}
+          </ProductList>
+        </>
       )}
 
       <ShareDrawer
         target={shareProduct ? productShareTarget(shop, shareProduct, origin) : null}
         open={shareProduct !== null}
-        heading={shareProduct && shareProduct.id === justAdded ? `${shareProduct.name} is live` : undefined}
-        onOpenChange={(open) => {
-          if (open) return;
-          setSharing(null);
-          // Drop ?added=… so a refresh does not reopen the sheet.
-          if (justAdded) router.replace("/");
-        }}
+        onOpenChange={(open) => !open && setSharing(null)}
       />
 
       <Dialog open={pricing !== null} onOpenChange={(open) => !open && setPricing(null)}>
@@ -198,7 +211,7 @@ const CHIP = "ink-line grid size-[34px] place-items-center rounded-full bg-card 
 
 function ProductTile({
   product,
-  highlight,
+  view,
   busy,
   onToggle,
   onShare,
@@ -206,7 +219,7 @@ function ProductTile({
   onDelete,
 }: {
   product: Product;
-  highlight: boolean;
+  view: ProductView;
   busy: boolean;
   onToggle: () => void;
   onShare: () => void;
@@ -217,88 +230,130 @@ function ProductTile({
   const soldOut = isSoldOut(product);
   const description = product.description.trim();
 
-  return (
-    <li
-      className={cn(
-        "sticker flex w-[262px] shrink-0 snap-start flex-col rounded-xl bg-card md:w-auto",
-        // just added: the offset shadow turns violet until the share sheet is closed
-        highlight && "shadow-[0_0_0_1.5px_var(--ink),3px_3px_0_1.5px_var(--primary)]",
-      )}
-    >
-      {/* a tall photo; the price rides its bottom edge as a sticker */}
-      <div className="relative aspect-2/3 rounded-t-xl border-b-[1.5px] border-ink bg-grape">
-        <Link
-          href={`/products/${product.id}`}
-          aria-label={`Edit ${product.name}`}
-          className="absolute inset-0 block overflow-hidden rounded-t-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        >
-          <ProductImage image={product.images[0]} name={product.name} className="size-full" />
-        </Link>
-        {/* hidden: the photo goes dark, and comes back when shown again */}
-        <span
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-t-[11px] bg-ink/70 text-white transition-opacity duration-300",
-            hidden ? "opacity-100" : "opacity-0",
-          )}
-        >
-          <EyeOff className="size-7" />
-          <span className="text-sm font-semibold">Hidden</span>
-        </span>
-        <button
-          type="button"
-          onClick={onToggle}
-          disabled={busy}
-          aria-pressed={hidden}
-          aria-label={hidden ? `Show ${product.name} in your shop` : `Hide ${product.name} from your shop`}
-          className="group/chip absolute top-[5px] left-[5px] grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className={CHIP}>
-            {hidden ? <EyeOff className="size-4" strokeWidth={2.2} /> : <Eye className="size-4" strokeWidth={2.2} />}
-          </span>
-        </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`More for ${product.name}`}
-            className="group/chip absolute top-[5px] right-[5px] grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className={CHIP}>
-              <Ellipsis className="size-[18px]" strokeWidth={2.6} />
-            </span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="min-w-44">
-            <DropdownMenuItem onClick={onShare}>
-              <Send /> Share
-            </DropdownMenuItem>
-            <DropdownMenuLinkItem render={<Link href={`/products/${product.id}`} />}>
-              <Pencil /> Edit
-            </DropdownMenuLinkItem>
-            <DropdownMenuItem onClick={onDelete} className="text-destructive [&_svg]:text-destructive!">
-              <Trash2 /> Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <button
-          type="button"
-          onClick={onPrice}
-          aria-label={`Change price of ${product.name}, now ${priceLabel(product)}`}
-          className="ink-line absolute -bottom-[13px] left-3 flex h-7 -rotate-3 items-center rounded-full bg-lavender px-3 text-sm font-bold text-ink tabular-nums outline-none transition-transform after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
-        >
-          {priceLabel(product)}
-        </button>
-        {soldOut && (
-          <span className="pointer-events-none absolute right-3 -bottom-[13px] flex h-7 rotate-2 items-center rounded-full bg-ink px-[11px] text-[13px] font-semibold text-white">
-            Sold out
-          </span>
-        )}
-      </div>
+  const list = view === "list";
+  const chip =
+    "group/chip grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-      <Link href={`/products/${product.id}`} className="flex flex-col gap-1 px-3.5 pt-[22px] pb-3.5 outline-none">
-        <span className="truncate text-[15px] leading-snug font-bold">{product.name}</span>
-        <span className="line-clamp-2 min-h-[2.3rem] text-[13px] leading-[1.15rem] break-words text-muted-foreground">
-          {description}
-        </span>
+  const picture = (
+    <>
+      <Link
+        href={`/products/${product.id}`}
+        aria-label={`Edit ${product.name}`}
+        className="absolute inset-0 block overflow-hidden rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <ProductImage image={product.images[0]} name={product.name} className="size-full" />
       </Link>
+      {/* hidden: the photo goes dark, and comes back when shown again */}
+      <span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-[14px] bg-ink/70 text-white transition-opacity duration-300",
+          hidden ? "opacity-100" : "opacity-0",
+        )}
+      >
+        <EyeOff className={list ? "size-5" : "size-7"} />
+        <span className={cn("font-semibold", list ? "text-xs" : "text-sm")}>Hidden</span>
+      </span>
+    </>
+  );
+
+  const eye = (
+    <button
+      type="button"
+      onClick={onToggle}
+      disabled={busy}
+      aria-pressed={hidden}
+      aria-label={hidden ? `Show ${product.name} in your shop` : `Hide ${product.name} from your shop`}
+      className={cn(chip, !list && "absolute top-[5px] left-[5px]")}
+    >
+      <span className={CHIP}>
+        {hidden ? <EyeOff className="size-4" strokeWidth={2.2} /> : <Eye className="size-4" strokeWidth={2.2} />}
+      </span>
+    </button>
+  );
+
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger aria-label={`More for ${product.name}`} className={cn(chip, !list && "absolute top-[5px] right-[5px]")}>
+        <span className={CHIP}>
+          <Ellipsis className="size-[18px]" strokeWidth={2.6} />
+        </span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="min-w-44">
+        <DropdownMenuItem onClick={onShare}>
+          <Send /> Share
+        </DropdownMenuItem>
+        <DropdownMenuLinkItem render={<Link href={`/products/${product.id}`} />}>
+          <Pencil /> Edit
+        </DropdownMenuLinkItem>
+        <DropdownMenuItem onClick={onDelete} className="text-destructive [&_svg]:text-destructive!">
+          <Trash2 /> Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  const name = (
+    <Link href={`/products/${product.id}`} tabIndex={-1} className="max-w-full min-w-0 truncate outline-none">
+      {product.name}
+    </Link>
+  );
+  // tap the price to change it
+  const price = (
+    <button
+      type="button"
+      onClick={onPrice}
+      aria-label={`Change price of ${product.name}, now ${priceLabel(product)}`}
+      className="relative shrink-0 self-start rounded-md tabular-nums underline decoration-ink/35 decoration-[1.5px] underline-offset-4 outline-none after:absolute after:-inset-x-2 after:-inset-y-2.5 hover:decoration-ink focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {priceLabel(product)}
+    </button>
+  );
+  /** just added: ringed in violet until the share sheet is closed */
+
+  if (list) {
+    return (
+      <li className={itemClass(view)}>
+        <div className="ink-line flex h-full items-center gap-3 rounded-[18px] bg-card p-2 pr-1.5">
+          <div className="relative size-[84px] shrink-0 rounded-[14px] bg-grape md:size-24">{picture}</div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1 text-base leading-snug font-bold">
+            {name}
+            <span className="flex items-center gap-2.5 text-[15px]">
+              {price}
+              {soldOut && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-white">Sold out</span>}
+            </span>
+          </div>
+          <div className="flex shrink-0">
+            {eye}
+            {menu}
+          </div>
+        </div>
+      </li>
+    );
+  }
+
+  return (
+    <li className={itemClass(view)}>
+      <div className={cn("flex h-full flex-col", view === "grid" ? "gap-2 md:gap-3" : "gap-3")}>
+        <div className={cn("relative aspect-4/5 rounded-[14px] bg-grape", view === "large" && "md:aspect-square")}>
+          {picture}
+          {eye}
+          {menu}
+          {soldOut && (
+            <span className="pointer-events-none absolute bottom-3 left-3 flex h-8 items-center rounded-full bg-ink px-3.5 text-sm font-semibold text-white">
+              Sold out
+            </span>
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <div className={titleClass(view)}>
+            {name}
+            {price}
+          </div>
+          <p className={cn("mt-0.5 truncate text-[15px] text-muted-foreground", view === "grid" && "hidden md:block")}>{description}</p>
+        </div>
+      </div>
     </li>
   );
 }

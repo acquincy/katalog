@@ -1,19 +1,17 @@
 import { Suspense } from "react";
 import { SellerTopBar } from "@/components/seller/top-bar";
+import { shopPath } from "@/lib/catalog";
 import { getShopData } from "@/lib/server/store";
 
 async function TopBar() {
   const data = await getShopData();
-  const shop = data?.shop;
-  return (
-    <SellerTopBar shop={shop && { name: shop.name, slug: shop.slug, phone: shop.phone, logo: shop.logo ?? null }} />
-  );
+  return <SellerTopBar shopPath={data ? shopPath(data.shop) : undefined} />;
 }
 
 /** One scrolling app: the top bar, then the page. No tab bar. */
 export default function SellerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-svh overflow-x-clip">
       <Suspense fallback={<SellerTopBar />}>
         <TopBar />
       </Suspense>

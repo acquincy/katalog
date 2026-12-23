@@ -8,7 +8,7 @@
  * - product photos (/media) and icons: shown from cache, refreshed in the background.
  * Nothing that is not a GET is touched, so server actions always reach the server.
  */
-const VERSION = "katalog-v1";
+const VERSION = "katalog-v2";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const MEDIA = `${VERSION}-media`;
@@ -17,7 +17,7 @@ const OFFLINE_URL = "/offline.html";
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
-      .open(PAGES)
+      .open(ASSETS) // not PAGES, which logging out empties (components/seller/top-bar.tsx)
       .then((cache) => cache.addAll([OFFLINE_URL, "/icon.svg"]))
       .then(() => self.skipWaiting()),
   );
@@ -47,7 +47,7 @@ async function networkFirst(request) {
     }
     return response;
   } catch {
-    return (await cache.match(request)) ?? (await cache.match(OFFLINE_URL)) ?? Response.error();
+    return (await cache.match(request)) ?? (await caches.match(OFFLINE_URL)) ?? Response.error();
   }
 }
 
@@ -65,7 +65,9 @@ async function staleWhileRevalidate(request, cacheName, max) {
   const hit = await cache.match(request);
   const fresh = fetch(request)
     .then((response) => {
-      if (response.ok) cache.put(request, response.clone()).then(() => trim(cacheName, max));
+      // a photo that was taken down: gone for customers, never kept for its seller or the admin
+      if (response.status === 404 || response.headers.get("Cache-Control")?.includes("no-store")) cache.delete(request);
+      else if (response.ok) cache.put(request, response.clone()).then(() => trim(cacheName, max));
       return response;
     })
     .catch(() => hit);
@@ -77,6 +79,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Admin pages are never kept on the device. GATE: IDEA-WP-22-18
+  if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return;
   // React Server Component requests carry their own retry (experimental.useOffline).
   if (request.headers.get("RSC") || url.searchParams.has("_rsc")) return;
 

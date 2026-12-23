@@ -4,27 +4,30 @@ import Link from "next/link";
 import { Check, Plus } from "lucide-react";
 import { useRef } from "react";
 import { ProductImage } from "@/components/product-image";
+import { titleClass } from "@/components/product-list";
 import { isSoldOut, priceLabel, productPath, totalStock } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
 import { flyToCart } from "@/lib/fly-to-cart";
+import type { ProductView } from "@/lib/product-view";
 import type { Product, Shop } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
- * One product in the shop: a large card with a tall photo, the price riding the
- * photo's bottom edge as a sticker, then the name and a short line of the
- * description. A round violet button in the photo's corner adds it to the cart
- * (it turns into an ink tick once it is in); a product that comes in sizes opens
- * its page to choose instead. No discount or "New" tags, no crossed-out prices.
- * GATE: IDEA-WP-22-5
+ * One product in the shop: its photo, plain, with the name and price beneath and a short
+ * line of the description. A round violet button in the photo's corner adds it to the
+ * cart (it turns into an ink tick once it is in); a product that comes in sizes opens its
+ * page to choose instead. No discount or "New" tags, no crossed-out prices.
+ * In the List view the same things sit in one row. GATE: IDEA-WP-22-5, IDEA-WP-22-12, IDEA-WP-22-16
  */
 export function ProductCard({
   shop,
   product,
+  view = "swipe",
   priority,
 }: {
   shop: Pick<Shop, "slug">;
   product: Product;
+  view?: ProductView;
   priority?: boolean;
 }) {
   const cart = useCart(shop.slug);
@@ -45,68 +48,96 @@ export function ProductCard({
   }
 
   const dot = cn(
-    "grid size-[34px] place-items-center rounded-full text-white shadow-[inset_0_0_0_1.5px_var(--ink)] transition-transform group-active/chip:scale-90",
+    "grid size-11 place-items-center rounded-full text-white transition-transform group-active/chip:scale-90",
     inCart > 0 ? "bg-ink" : "bg-primary",
   );
-  const icon = inCart > 0 ? <Check className="size-[18px]" strokeWidth={2.8} /> : <Plus className="size-[18px]" strokeWidth={2.6} />;
-  const corner = "group/chip absolute right-[7px] bottom-[5px] grid size-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const icon = inCart > 0 ? <Check className="size-5" strokeWidth={2.8} /> : <Plus className="size-5" strokeWidth={2.4} />;
+  const corner = cn(
+    view !== "list" && "absolute right-2.5 bottom-2.5",
+    "group/chip grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+  );
+
+  const picture = (
+    <Link
+      href={href}
+      aria-label={product.name}
+      className="absolute inset-0 block overflow-hidden rounded-[14px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      <ProductImage
+        image={product.images[0]}
+        name={product.name}
+        priority={priority}
+        className={cn("size-full", soldOut && "opacity-60 grayscale")}
+      />
+    </Link>
+  );
+  const add = hasOptions ? (
+    // it has options: the button opens the product to choose one
+    <Link href={href} aria-label={`Choose an option for ${product.name}`} className={corner}>
+      <span className={dot}>{icon}</span>
+    </Link>
+  ) : (
+    <button
+      type="button"
+      onClick={quickAdd}
+      disabled={full}
+      aria-label={
+        full
+          ? `All ${product.name} are in your cart`
+          : inCart > 0
+            ? `Add another ${product.name} to cart, ${inCart} in cart`
+            : `Add ${product.name} to cart`
+      }
+      className={cn(corner, "disabled:opacity-60")}
+    >
+      <span className={dot}>{icon}</span>
+    </button>
+  );
+
+  if (view === "list") {
+    return (
+      <div className="ink-line flex h-full items-center gap-3 rounded-[18px] bg-card p-2 pr-3">
+        <div ref={photo} className="relative size-[84px] shrink-0 rounded-[14px] bg-grape md:size-24">
+          {picture}
+        </div>
+        <Link href={href} tabIndex={-1} aria-hidden className="flex min-w-0 flex-1 flex-col gap-0.5 outline-none">
+          <span className="truncate text-base leading-snug font-bold">{product.name}</span>
+          {description && <span className="truncate text-sm text-muted-foreground">{description}</span>}
+          <span className="text-[15px] font-bold tabular-nums">{priceLabel(product)}</span>
+        </Link>
+        {soldOut ? (
+          <span className="flex h-7 shrink-0 items-center rounded-full bg-ink px-2.5 text-xs font-semibold text-white">Sold out</span>
+        ) : (
+          add
+        )}
+      </div>
+    );
+  }
 
   return (
-    <div className="sticker flex h-full flex-col rounded-xl bg-card">
-      <div ref={photo} className="relative aspect-2/3 rounded-t-xl border-b-[1.5px] border-ink bg-grape">
-        <Link
-          href={href}
-          aria-label={product.name}
-          className="absolute inset-0 block overflow-hidden rounded-t-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-        >
-          <ProductImage
-            image={product.images[0]}
-            name={product.name}
-            priority={priority}
-            className={cn("size-full", soldOut && "opacity-60 grayscale")}
-          />
-        </Link>
+    <div className={cn("flex h-full flex-col", view === "grid" ? "gap-2 md:gap-3" : "gap-3")}>
+      <div ref={photo} className={cn("relative aspect-4/5 rounded-[14px] bg-grape", view === "large" && "md:aspect-square")}>
+        {picture}
         {product.images.length > 1 && (
           <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-ink px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
             1/{product.images.length}
           </span>
         )}
-        <span className="ink-line pointer-events-none absolute -bottom-[13px] left-3 flex h-7 -rotate-3 items-center rounded-full bg-lavender px-3 text-sm font-bold text-ink tabular-nums">
-          {priceLabel(product)}
-        </span>
         {soldOut ? (
-          <span className="pointer-events-none absolute right-3 -bottom-[13px] flex h-7 rotate-2 items-center rounded-full bg-ink px-[11px] text-[13px] font-semibold text-white">
+          <span className="pointer-events-none absolute bottom-3 left-3 flex h-8 items-center rounded-full bg-ink px-3.5 text-sm font-semibold text-white">
             Sold out
           </span>
-        ) : hasOptions ? (
-          // comes in sizes: the button opens the product to choose one
-          <Link href={href} aria-label={`Choose a size for ${product.name}`} className={corner}>
-            <span className={dot}>{icon}</span>
-          </Link>
         ) : (
-          <button
-            type="button"
-            onClick={quickAdd}
-            disabled={full}
-            aria-label={
-              full
-                ? `All ${product.name} are in your cart`
-                : inCart > 0
-                  ? `Add another ${product.name} to cart, ${inCart} in cart`
-                  : `Add ${product.name} to cart`
-            }
-            className={cn(corner, "disabled:opacity-60")}
-          >
-            <span className={dot}>{icon}</span>
-          </button>
+          add
         )}
       </div>
 
-      <Link href={href} tabIndex={-1} aria-hidden className="flex flex-1 flex-col gap-1 px-3.5 pt-[22px] pb-3.5 outline-none">
-        <span className="truncate text-[15px] leading-snug font-bold">{product.name}</span>
-        <span className="line-clamp-2 min-h-[2.3rem] text-[13px] leading-[1.15rem] break-words text-muted-foreground">
-          {description}
+      <Link href={href} tabIndex={-1} aria-hidden className="flex min-w-0 flex-col gap-0.5 outline-none">
+        <span className={titleClass(view)}>
+          <span className="max-w-full truncate">{product.name}</span>
+          <span className="shrink-0 tabular-nums">{priceLabel(product)}</span>
         </span>
+        <span className={cn("truncate text-[15px] text-muted-foreground", view === "grid" && "hidden md:block")}>{description}</span>
       </Link>
     </div>
   );

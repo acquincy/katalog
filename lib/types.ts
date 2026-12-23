@@ -33,6 +33,9 @@ export type Shop = {
   created_at: string;
 };
 
+/** The part of a shop its customers' browsers are sent. */
+export type PublicShop = Omit<Shop, "former_slugs" | "shared_at" | "next_product_no" | "created_at">;
+
 export type Variant = {
   id: string;
   /** V1 */

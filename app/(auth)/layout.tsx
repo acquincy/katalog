@@ -1,47 +1,48 @@
+import type { Viewport } from "next";
 import Link from "next/link";
-import { SocialCoins } from "@/components/auth/auth-art";
-import { AuthIntro } from "@/components/auth/auth-intro";
+import { AuthKey } from "@/components/auth/auth-key";
 import { LogoMark, Wordmark } from "@/components/catalogue";
 
+/** The phone's status bar runs on from the violet half. */
+export const viewport: Viewport = { themeColor: "#5b34d9" };
+
 /**
- * Sign in, sign up and verify email share this frame. On a phone a violet
- * checker band sits on top, with the apps a seller shares to as big 3D buttons
- * behind the words, and the form rises over it on a white sheet; on wide
- * screens the form takes the left side and the band the right. GATE: IDEA-WP-22-5
+ * Sign in, sign up and verify email share this frame, cut in half: the form on white, and
+ * a violet half with a 3D key that opens the shop. On a phone the violet half is on top and
+ * the form rises over it as a sheet; on wide screens they stand side by side.
+ * GATE: IDEA-WP-22-5, IDEA-WP-22-13
  */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-1 flex-col bg-card lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <header className="checker relative isolate overflow-hidden pt-safe text-white lg:order-2 lg:flex lg:flex-col lg:justify-center lg:border-l-[1.5px] lg:border-ink">
-        <SocialCoins />
+    <div className="flex min-h-svh flex-1 flex-col bg-white lg:grid lg:grid-cols-2">
+      <header className="[--band:clamp(13rem,33svh,17.5rem)] relative isolate overflow-hidden bg-primary pt-safe text-white lg:sticky lg:top-0 lg:order-2 lg:h-dvh lg:min-h-[600px] lg:border-l-[1.5px] lg:border-ink">
+        <AuthKey className="right-[-0.875rem] bottom-2.5 -z-10 w-[min(66vw,var(--band)-0.25rem,100vw-8.5rem)] lg:right-auto lg:bottom-0 lg:left-1/2 lg:w-[min(83vh,50vw)] lg:-translate-x-1/2" />
 
-        <div className="mx-auto w-full max-w-md px-4 pt-3.5 pb-[34px] lg:max-w-xl lg:px-12 lg:py-16">
+        <div className="pointer-events-none flex h-(--band) flex-col px-5 lg:h-auto lg:items-center lg:px-8 lg:pt-[clamp(2rem,7vh,4rem)]">
           <Link
-            href="/sign-in"
+            href="/"
             aria-label="Katalog"
-            className="inline-flex items-center gap-2.5 font-heading text-[19px] font-extrabold tracking-[-0.02em] [text-shadow:1.5px_1.5px_0_#0b0b10] lg:hidden"
+            className="pointer-events-auto mt-4 flex h-11 w-fit items-center gap-2.5 rounded-md font-heading text-base font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
           >
             {/* white tile, black K: it stands out on the violet */}
-            <LogoMark tone="white" className="size-10 drop-shadow-[2px_2px_0_#0b0b10]" />
+            <LogoMark tone="white" className="size-[2.1em]" />
             Katalog
           </Link>
-
-          <h2 className="mt-6 text-2xl leading-[1.15] font-extrabold tracking-[-0.03em] lg:mt-0 lg:text-center lg:text-5xl">
-            Your shop,
-            <br />
-            one link away.
+          <h2 className="mt-5 max-w-[9.5rem] text-2xl leading-[1.1] font-extrabold tracking-[-0.045em] sm:max-w-xs sm:text-4xl lg:mt-0 lg:max-w-none lg:text-center lg:text-[2.375rem] lg:leading-[1.06]">
+            Come in, we’re open.
           </h2>
-          <AuthIntro />
         </div>
       </header>
 
-      <main className="relative z-10 -mt-4 flex flex-1 animate-rise flex-col rounded-t-2xl bg-card px-5 pt-6 pb-safe shadow-[0_-1.5px_0_0_var(--ink)] lg:order-1 lg:mt-0 lg:justify-center lg:rounded-none lg:px-10 lg:py-12 lg:shadow-none">
-        <div className="mx-auto w-full max-w-md">
-          <Link href="/sign-in" aria-label="Katalog" className="mb-10 hidden lg:inline-flex">
-            <Wordmark />
-          </Link>
-          {children}
-        </div>
+      <main className="relative z-10 -mt-4 flex flex-1 flex-col rounded-t-2xl bg-white px-5 pb-safe shadow-[0_-1.5px_0_0_var(--ink)] lg:order-1 lg:mt-0 lg:rounded-none lg:px-16 lg:shadow-none">
+        <Link
+          href="/"
+          aria-label="Katalog"
+          className="mt-7 hidden h-11 w-fit items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring lg:flex"
+        >
+          <Wordmark />
+        </Link>
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col pt-7 pb-10 lg:justify-center lg:pt-6">{children}</div>
       </main>
     </div>
   );

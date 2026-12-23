@@ -1,4 +1,5 @@
-import { ShopCard, ShopName, Sticker } from "@/components/sticker";
+import { ShopFront, SignName } from "@/components/signboard";
+import { Sticker } from "@/components/sticker";
 import { cn } from "@/lib/utils";
 import { LOGO, type LogoTone } from "@/lib/logo";
 
@@ -45,85 +46,39 @@ export function Wordmark({ className, tone }: { className?: string; tone?: LogoT
 }
 
 /**
- * A shop card as customers will see it, used as the live preview while a seller
- * sets up or edits their shop: the roof, the checker, the name with its K badge.
+ * A shop's front as customers will see it, used as the live preview while a seller sets
+ * up or edits their shop: the roof, and the sign with the picture and the name. GATE: IDEA-WP-22-14
  */
 export function CatalogueCover({
-  kicker = null,
-  meta,
   name,
+  username,
   tagline,
-  heading = "h2",
+  details,
   dim,
   avatar,
   className,
-  children,
+  foot,
 }: {
-  /** a small label above the name; null leaves it out */
-  kicker?: string | null;
-  meta?: string;
   name: string;
+  username: string;
   tagline?: string;
-  heading?: "h1" | "h2" | "p";
+  /** where the shop is and its number, on one line */
+  details?: string;
   /** show the name as a placeholder (nothing typed yet) */
   dim?: boolean;
-  /** the shop's profile photo, shown beside the name */
-  avatar?: React.ReactNode;
+  /** the shop's profile photo or initials: a ShopAvatar */
+  avatar: React.ReactNode;
   className?: string;
-  children?: React.ReactNode;
-}) {
-  const Heading = heading;
-  return (
-    <ShopCard className={cn("mr-[3px] mb-[3px]", className)}>
-      <div className="px-4 pt-3 pb-4">
-        {(kicker || meta) && (
-          <div className="mb-2 flex items-center justify-between gap-3 text-xs font-semibold text-white/80">
-            <span>{kicker}</span>
-            {meta && <span>{meta}</span>}
-          </div>
-        )}
-        <div className="flex items-center gap-3.5">
-          {avatar}
-          <div className="min-w-0 flex-1">
-            <Heading
-              className={cn(
-                "font-heading text-[1.25rem] leading-[1.15] font-extrabold tracking-[-0.03em] break-words",
-                dim && "opacity-50",
-              )}
-            >
-              <ShopName name={name} badge={!dim} />
-            </Heading>
-            {tagline && <p className="mt-1.5 text-sm leading-snug">{tagline}</p>}
-            {children && <div className="mt-2">{children}</div>}
-          </div>
-        </div>
-      </div>
-    </ShopCard>
-  );
-}
-
-/** A price, set bold in the display face. */
-export function PriceTag({
-  children,
-  size = "md",
-  className,
-}: {
-  children: React.ReactNode;
-  size?: "sm" | "md" | "lg";
-  className?: string;
+  /** what stands under the sign, across the whole front: a shelf, say */
+  foot?: React.ReactNode;
 }) {
   return (
-    <span
-      className={cn(
-        "font-heading font-bold tracking-[-0.02em] whitespace-nowrap text-foreground tabular-nums",
-        size === "sm" && "text-sm",
-        size === "md" && "text-base",
-        size === "lg" && "text-[1.375rem] leading-tight",
-        className,
-      )}
-    >
-      {children}
-    </span>
+    <ShopFront boxed foot={foot} className={className} picture={avatar}>
+      <SignName dim={dim}>{name}</SignName>
+      <p className="max-w-full truncate text-sm font-bold text-lavender">@{username}</p>
+      {tagline && <p className="shop-about">{tagline}</p>}
+      {details && <p className="mt-1 text-xs font-medium break-words text-[#d9d0ff]">{details}</p>}
+    </ShopFront>
   );
 }
 

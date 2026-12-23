@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // The local database is loaded by Node itself, never bundled. GATE: IDEA-WP-22-19
+  serverExternalPackages: ["@electric-sql/pglite"],
   partialPrefetching: true,
   // Lets a phone on the same Wi-Fi (or an ngrok tunnel) open the dev server.
   allowedDevOrigins: [
@@ -31,12 +33,24 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Without a session cookie "/" is the landing page; with one it is the seller's shop, which
+  // checks the session itself. The name is SESSION_COOKIE. GATE: IDEA-WP-22-7
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", missing: [{ type: "cookie", key: "katalog_session" }], destination: "/about" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   experimental: {
     // Navigations and server actions wait and retry when the phone loses signal.
     useOffline: true,
     serverActions: {
-      // Product photos are shrunk in the browser first; this leaves room for six of them.
-      bodySizeLimit: "8mb",
+      // Vercel takes 4.5 MB a request at most. Photos are shrunk in the browser first, and the
+      // product form stops at MAX_UPLOAD_BYTES (lib/shrink-image.ts). GATE: IDEA-WP-22-19
+      bodySizeLimit: "4.5mb",
     },
   },
   turbopack: {

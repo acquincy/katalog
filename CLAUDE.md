@@ -17,10 +17,13 @@
 >
 > **Founder directive, 2026-12-20 (IDEA-WP-22-3, amendment pending):** web-app **sellers** sign in with an email
 > and password, and confirm a new account with an emailed 6-digit code. For that one purpose "no email" and "no
-> login" (PR-3, D-08, D-12, D-19) are superseded. Today the screens (`/sign-in`, `/sign-up`, `/verify-email`)
-> are a **walk-through only**: no password is checked or stored, no email is sent, and the `katalog_demo_session`
-> cookie (which only picks the shop file) is not access control. Each sign-up gets its own empty shop under
-> `.data/web/accounts/`, keyed by a sha256 of the email. Do not treat the dashboard as protected until real sign-in is built and security-reviewed.
+> login" (PR-3, D-08, D-12, D-19) are superseded. Since 2026-12-23 (IDEA-WP-22-19) sign-in is **real**: a scrypt
+> password hash, an emailed code (6 digits to confirm an email, 8 characters to reset a password), and a random
+> session token in the `katalog_session` cookie, of which only the sha256 is stored. The rules are in
+> `lib/server/accounts.ts`. Every seller read and write must find the seller from that session on the server
+> (`currentSeller`, `sellerForWrite`, `mutate`), never from anything the browser sends. The design was
+> security-reviewed on 2026-12-23 and its nine findings fixed and tested; the fixes were not reviewed again. The data
+> of sellers who leave is kept (founder, 2026-12-23).
 
 Katalog is WhatsApp-native commerce for Nigerian sellers: a seller builds a catalogue by chat, posts it to
 Status, a customer orders in chat, the seller confirms, the customer pays a per-order bank account, and both

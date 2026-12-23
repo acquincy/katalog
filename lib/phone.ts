@@ -6,7 +6,9 @@ export function normalisePhone(input: string): string | null {
   const trimmed = input.trim();
   const digits = trimmed.replace(/\D/g, "");
   if (trimmed.startsWith("+")) {
-    return digits.length >= 8 && digits.length <= 15 ? digits : null;
+    // +234 0803 000 0001: the 0 is only for calls inside Nigeria
+    const number = digits.replace(/^2340(?=[789]\d{9}$)/, "234");
+    return /^[1-9]\d{7,14}$/.test(number) ? number : null; // no country code starts with 0
   }
   // 0803 000 0001
   if (/^0[789]\d{9}$/.test(digits)) return `234${digits.slice(1)}`;
@@ -36,4 +38,9 @@ export function localPhone(e164: string): string {
 export function whatsappLink(e164: string, text?: string): string {
   const base = `https://wa.me/${e164}`;
   return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+}
+
+/** For logs, which never carry a full number (CLAUDE.md rule 13): "•••• 0001". */
+export function maskPhone(e164: string): string {
+  return `•••• ${e164.slice(-4)}`;
 }
