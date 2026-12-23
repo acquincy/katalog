@@ -16,12 +16,17 @@ another, and pointing the domain, `mykatalog.store`. Do the steps in this order.
 
 ## 1. Vercel
 
+> Done on 2026-12-23: the project `katalog` exists, follows `main`, and has the domain and the settings
+> `KATALOG_PUBLIC_URL`, `R2_BUCKET` and `KATALOG_EMAIL_FROM`. Every push to `main` goes live by itself.
+
 1. The code has to be on GitHub first: commit it and push it.
 2. On vercel.com choose **Add New > Project** and pick the `katalog` repository. Leave the build settings as they
    are; `vercel.json` sets them.
 3. The first deploy stops with "DATABASE_URL is not set". That is expected. Go on to step 2.
 
 ## 2. Database (Neon)
+
+> Done on 2026-12-23: `katalog-db`, free plan, Frankfurt, Postgres 18, connected to Production only.
 
 1. In the Vercel project open **Storage > Create Database > Neon**.
 2. Region: **Frankfurt (eu-central-1)**. The site runs in Frankfurt too (`fra1` in `vercel.json`); if the two are
@@ -106,10 +111,10 @@ Optional: `KATALOG_EMAIL_REPLY_TO`, if answers to our emails should go somewhere
    Make `mykatalog.store` the main one, with `www` redirecting to it.
 2. Vercel shows two records. Add them at Hostinger, with the values Vercel shows:
 
-   | Type | Name |
-   |---|---|
-   | A | `@` |
-   | CNAME | `www` |
+   | Type | Name | Value (2026-12-23) |
+   |---|---|---|
+   | A | `@` | `216.198.79.1` |
+   | CNAME | `www` | `69fba7802c9964a7.vercel-dns-017.com` |
 
 3. Delete Hostinger's old A record for `@` (`2.57.91.91`) and its old `www` record: those point to a parking page.
 
