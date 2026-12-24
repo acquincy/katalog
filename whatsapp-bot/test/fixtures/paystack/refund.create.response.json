@@ -1,1 +1,0 @@
-{ "status": true, "message": "Refund has been queued for processing", "data": { "id": 1200345, "status": "pending", "amount": 350000, "currency": "NGN" } }

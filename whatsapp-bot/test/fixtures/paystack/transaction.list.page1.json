@@ -1,9 +1,0 @@
-{
-  "status": true,
-  "message": "Transactions retrieved",
-  "data": [
-    { "id": 1, "status": "success", "reference": "KT-4821-1", "amount": 3500000, "currency": "NGN", "fees": 62500, "paid_at": "2026-12-17T13:52:11.000Z", "channel": "bank_transfer" },
-    { "id": 2, "status": "success", "reference": "KT-4822-1", "amount": 500000, "currency": "NGN", "fees": 17500, "paid_at": "2026-12-17T14:02:00.000Z", "channel": "bank_transfer" }
-  ],
-  "meta": { "total": 3, "perPage": 2, "page": 1, "pageCount": 2 }
-}

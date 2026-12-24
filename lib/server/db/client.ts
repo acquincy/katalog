@@ -97,7 +97,7 @@ export function setDatabase(db: Database): void {
 async function open(): Promise<Database> {
   const url = process.env.DATABASE_URL?.trim();
   if (url) return openPostgres(url);
-  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set. Connect the Neon database to this Vercel project (docs/GO-LIVE.md).");
+  if (process.env.VERCEL) throw new Error("DATABASE_URL is not set. Connect the Neon database to this Vercel project: see .env.example.");
   const { DATA_DIR } = await import("../files");
   return openLocal(path.join(/*turbopackIgnore: true*/ DATA_DIR, "postgres"));
 }

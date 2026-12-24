@@ -1,1 +1,0 @@
-{ "event": "refund.processed", "data": { "id": 1200345, "status": "processed", "transaction_reference": "KT-4821-1", "amount": 350000, "currency": "NGN" } }

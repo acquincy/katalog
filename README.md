@@ -1,122 +1,168 @@
-# Katalog
+<p align="center">
+  <a href="https://mykatalog.store">
+    <img src=".github/readme/banner.webp" alt="Katalog. Your phone is now a shop. mykatalog.store" width="100%">
+  </a>
+</p>
 
-A mobile-first seller app for Nigerian sellers: add products, set prices, and share one link everywhere you sell.
+<h1 align="center">Katalog</h1>
 
-- **Seller dashboard** (`/`) - shop link, what is live, quick share.
-- **Products** (`/products`) - add with the camera or gallery (up to 6 photos, pick the cover), a price and an
-  optional old price that shows as a sale, a category, and sizes or colours from one-tap presets, with a live
-  preview of how customers see it. Change a price or hide a product in one tap.
-- **Share** (`/share`) - shop link, QR code, and one-tap posting to WhatsApp, Instagram, TikTok, Facebook, X and Telegram.
-  TikTok has no web share address, so the app draws the post itself: a phone hands the picture to its share sheet
-  (needs https), a computer saves a short video and opens TikTok's upload page.
-- **Shop link** (`/s/<shop>`) - what customers open: search, sort and filter by category, quick-add from the
-  grid, then one button sends the list to the seller on WhatsApp with a link to the cart.
-- **Installable** - the seller app and every shop can be added to a phone's home screen. A shop installs as
-  its own app (its name and profile photo as the icon, `/s/<shop>/manifest.webmanifest`); a service worker
-  (`public/sw.js`, production builds only) keeps visited pages and photos available with a weak signal.
+<p align="center">
+  <b>One link for everything you sell.</b><br>
+  Add your products, share your shop, and get the order on WhatsApp.<br>
+  Made for Nigerian sellers.
+</p>
 
-- **Admin** (`/admin`) - Katalog's own screens: what sellers add and change, what looks wrong, and taking it off the site.
-  See [Admin](#admin).
+<p align="center">
+  <a href="https://mykatalog.store"><b>Open Katalog</b></a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#run-it-on-your-computer">Run it</a> ·
+  <a href="#put-it-online">Put it online</a>
+</p>
 
-- **Feedback** (`/feedback`) - anyone can say what is wrong or missing. It is emailed to the owner and answered in
-  `/admin/feedback`; a seller gets the answer by email and on the page.
+---
 
-Katalog is a catalogue and a way to share it. It takes no orders, no payments and no customer details:
-the sale happens in the seller's chat.
+## What is Katalog?
 
-Built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and shadcn/ui.
+Many sellers send product pictures one by one, and answer "how much?" and "is this still available?" all day.
 
-## Run it
+Katalog gives a seller a small online shop, made and run from a phone. Every product has its photos, price and sizes
+in one place, and one link opens all of it.
 
-```
+**Katalog takes no orders and no payments.** The customer fills a cart, and one button sends the list to the seller
+on WhatsApp. They agree on payment and delivery there, as they always have.
+
+## How it works
+
+<img src=".github/readme/how-it-works.webp" alt="1. Add your products. 2. Share one link. 3. They send you the order." width="100%">
+
+1. **Add your products.** Take a photo, type a price, pick a category and tap the sizes you have.
+2. **Share one link.** Post it to WhatsApp, Instagram, TikTok, Facebook, X or Telegram, or let people scan your QR code.
+3. **They send you the order.** It arrives in your WhatsApp with every item, the prices and the total.
+
+## What it looks like
+
+<table>
+  <tr>
+    <th width="33%">Seller's home</th>
+    <th width="33%">Seller's products</th>
+    <th width="33%">What customers see</th>
+  </tr>
+  <tr>
+    <td><img src=".github/readme/screen-home.webp" alt="The seller's home screen, with their profile and the steps to set up a shop"></td>
+    <td><img src=".github/readme/screen-products.webp" alt="The seller's list of products, with prices"></td>
+    <td><img src=".github/readme/screen-shop.webp" alt="A shop as a customer sees it, with search and categories"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Amaka Styles is a sample shop.</sub></p>
+
+## What it can do
+
+**For sellers**
+
+- Up to 5 photos for each product, from the camera or the gallery
+- Ready-made sizes for clothes, shoes, fabric, hair, perfume, food and phones, or your own options
+- Change a price, hide a product or mark it sold out at any time
+- A shop link, a QR code, and share buttons for six apps
+
+**For customers**
+
+- No app to download and no account to make
+- Search, sort, and filter by category
+- A cart that adds up the total
+- Can be added to the phone's home screen, like an app
+
+<table>
+  <tr>
+    <td width="50%"><img src=".github/readme/order.webp" alt="An order message on WhatsApp: a yellow handbag and gold heels, with a total of 39,000 naira"></td>
+    <td width="50%"><img src=".github/readme/sold-out.webp" alt="A sold out switch turned on for a pair of heels"></td>
+  </tr>
+</table>
+
+---
+
+# For developers
+
+Katalog is a [Next.js](https://nextjs.org) 16 app with React 19, TypeScript, Tailwind CSS 4 and Postgres.
+
+## Run it on your computer
+
+You need [Node.js 24](https://nodejs.org) and [pnpm 10](https://pnpm.io). There are no accounts to make and no keys to
+set.
+
+```bash
+git clone https://github.com/acquincy/katalog.git
+cd katalog
 pnpm install
 pnpm dev
 ```
 
-Open http://localhost:3000. Signed out you get the landing page (`/about` opens it any time); "Open your shop" makes an
-account. Nothing is emailed from your own machine: each email is saved in `.data/web/outbox`, so open the newest file
-there for the code. Setup then asks for a shop name, a WhatsApp number and a profile photo;
-the shop opens empty, ready for your first product.
+Open <http://localhost:3000> and make a shop.
 
-To try it on a phone on the same Wi-Fi, open the "Network" address `pnpm dev` prints (for example
-`http://192.168.1.20:3000`). To make shared links point at a tunnel or domain, set `KATALOG_PUBLIC_URL`.
+**Sign-up asks for a code.** On your own computer no email is sent. Each one is saved in `.data/web/outbox`, so open
+the newest file there to find the code.
+
+**To try it on your phone,** use the same Wi-Fi and open the "Network" address that `pnpm dev` prints.
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Start the app |
-| `pnpm build` / `pnpm start` | Production build and server |
-| `pnpm test` | Tests, with a real Postgres in memory (accounts, shops, photos, emails, money, phones) |
-| `pnpm typecheck` · `pnpm lint` | Type and lint checks |
-| `pnpm admin:password` | Set the password for `/admin` |
-| `pnpm db:migrate` | Bring the database in `DATABASE_URL` up to date (a live deploy does this itself) |
-| `pnpm shop:import` | Copy a shop from before real accounts into the database |
-| `pnpm gate` | The Review Gate tool (`governance/`) |
-
-## The backend
-
-**To put it online, follow [docs/GO-LIVE.md](docs/GO-LIVE.md).** With no settings, everything stays on your machine:
-
-| What | Online | On your machine |
-|---|---|---|
-| Data | Postgres (Neon), `DATABASE_URL` | Postgres inside the app (PGlite), `.data/web/postgres` |
-| Photos | A private Supabase Storage bucket | `.data/web/uploads` |
-| Email | Resend | `.data/web/outbox` |
-| Robot check | Cloudflare Turnstile | Off |
-
-Settings are listed in `.env.example`. Only one process can use the local database at a time.
-
-- **Sign-in** is real: a password (kept as a scrypt hash) and an emailed code. The rules are in
-  `lib/server/accounts.ts`; every write in `app/actions.ts` finds the seller from the session itself.
-- **Tables** are in `db/migrations/`, run in order. Never change one that has run online; add the next number.
-- **Photos** are only served through `/media/<name>`, and only while a product or profile uses them.
-
-## Admin
-
-Run `pnpm admin:password`, pick a password, then open `/admin`. Only its hash is saved, in `.env.local`. Sessions last 12
-hours; setting a new password signs every browser out.
-
-- **Overview** says how Katalog itself is doing (`lib/metrics.ts` has the rules, `lib/server/db/metrics.ts` the queries). Visits and
-  taps come from `lib/count.ts` as daily totals (table `daily_counts`), with nothing about the person. They are estimates: never
-  decide or charge anything by them. Each visit also says which app it came from (`lib/source.ts`): links made by Katalog's own
-  share buttons carry a mark such as `?wa`, and the rest is read from the browser.
-- **Activity** records every change a seller makes (table `audit_log`). It is written inside `mutate()` in
-  `lib/server/store.ts`, so a new kind of edit is recorded without extra code.
-- **Review** lists what the checks in `lib/content-check.ts` flagged. They read words, links, numbers and prices, not photos,
-  and never hide anything themselves.
-- **Take down** hides a shop or product, and its photos, from customers (table `moderation_decisions`). Nothing is deleted.
-
-## What this is not yet
-
-- **It is not online.** The accounts, keys and DNS in `docs/GO-LIVE.md` are still to be done, and the code has not
-  run against the real Supabase Storage, Resend or Turnstile yet.
-- **A seller cannot close their account.** The data of sellers who leave is kept (founder, 2026-12-23). What to do when
-  someone asks for theirs to be erased is still open.
-- **WhatsApp is the only hand-off.** The cart opens the seller's WhatsApp chat; other DMs are not wired.
-- **Stock is edited by hand.** Nothing in the app takes stock off when something sells.
-
-The backend is `governance/inbox/IDEA-WP-22-19-*.md`; the rest is tracked in `governance/inbox/IDEA-WP-22-1-*.md`, `IDEA-WP-22-2-*.md` and `IDEA-WP-22-3-*.md`.
-The purple redesign, PWA, categories and old price are `IDEA-WP-22-4-*.md`; the admin area is `IDEA-WP-22-18-*.md` and its metrics `IDEA-WP-22-20-*.md`.
-
-To try the service worker, run `pnpm build` then `pnpm start` (it is not registered under `pnpm dev`).
+| `pnpm dev` | Starts the app while you work on it |
+| `pnpm build`, then `pnpm start` | Builds and runs it as it runs online |
+| `pnpm test` | Runs the tests |
+| `pnpm typecheck` | Checks the types |
+| `pnpm lint` | Checks the code style |
+| `pnpm admin:password` | Sets the password for `/admin` |
+| `pnpm db:migrate` | Updates the tables in the database set in `DATABASE_URL` |
 
 ## Where things are
 
-```
-app/                 pages and server actions (app/actions.ts is every seller write)
-  (auth)/            sign in, sign up, verify email and forgotten password
-  (seller)/          dashboard, products, share, settings
-  admin/             Katalog's own screens (app/admin/actions.ts is every admin write)
-  feedback/          the feedback form and the answers
-  s/[slug]/          the public shop, product and cart pages
-  media/[name]/      serves product photos
-components/          screens' building blocks; components/ui is shadcn
-lib/                 money (kobo), phones, the cart link, catalogue helpers
-lib/server/          the database, accounts, photos, emails and request helpers
-db/migrations/       the tables
-whatsapp-bot/        the WhatsApp bot, set aside whole (own package.json and README)
-governance/          the Review Gate, backlog and decision amendments
-KATALOG.md           the original product spec (WhatsApp-native)
-```
+| Folder | What is in it |
+|---|---|
+| `app/` | The pages. `(seller)` is the seller's side, `s/[slug]` is the shop customers open, `admin` is for Katalog's owner |
+| `app/actions.ts` | Every change a seller can make |
+| `components/` | The parts the pages are built from |
+| `lib/` | Prices, phone numbers, the cart link and other helpers |
+| `lib/server/` | Accounts, database, photos and email. Runs only on the server |
+| `db/migrations/` | The database tables, in order |
+| `public/` | Icons, pictures and the offline page |
+| `tools/` | Small scripts behind the commands above |
 
-Rules that carry over from the spec: money is integer kobo, phones are E.164 without the plus, and
-only official WhatsApp links are used (wa.me click-to-chat).
+## Put it online
+
+With no settings, Katalog keeps everything on your computer. Online, it uses these services:
+
+| For | Service | On your computer |
+|---|---|---|
+| Hosting | [Vercel](https://vercel.com) | `pnpm dev` |
+| Database | [Neon](https://neon.com) (Postgres) | Postgres inside the app, in `.data/web/postgres` |
+| Photos | [Supabase Storage](https://supabase.com/storage) | `.data/web/uploads` |
+| Email | [Resend](https://resend.com) | `.data/web/outbox` |
+| Stopping robots | [Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/) | Off |
+
+1. Import the repository into Vercel and connect a Neon database.
+2. Add the settings listed in [`.env.example`](.env.example) to the Vercel project.
+3. Deploy. The database tables are made for you.
+
+> [!WARNING]
+> The settings are passwords. Keep them in Vercel or in `.env.local`, and never commit them.
+
+## Rules to keep
+
+- **Money is whole kobo.** ₦27,000 is stored as `2700000`. Never use decimals for money.
+- **Phone numbers have no plus sign.** They are stored like `2348030000001`.
+- **The server decides who the seller is.** It reads the sign-in session and never trusts what the browser says.
+- **Never change a migration that has run online.** Add a new one with the next number.
+- **WhatsApp links are official `wa.me` links only.**
+
+## Not there yet
+
+- WhatsApp is the only app a cart can be sent to.
+- Katalog does not count stock. The seller marks a product sold out by hand.
+- There is no button to close an account.
+
+## Credits
+
+The sample product photos are from Unsplash. The photographers are listed in
+[`assets/product-photos/CREDITS.md`](assets/product-photos/CREDITS.md).

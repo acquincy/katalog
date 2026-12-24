@@ -71,7 +71,7 @@ type Bucket = { client: AwsClient; url: (name: string) => string };
 function bucket(): Bucket | null {
   const { PHOTOS_S3_ENDPOINT, PHOTOS_S3_REGION, PHOTOS_S3_ACCESS_KEY_ID, PHOTOS_S3_SECRET_ACCESS_KEY, PHOTOS_S3_BUCKET } = process.env;
   if (!PHOTOS_S3_ENDPOINT || !PHOTOS_S3_REGION || !PHOTOS_S3_ACCESS_KEY_ID || !PHOTOS_S3_SECRET_ACCESS_KEY || !PHOTOS_S3_BUCKET) {
-    if (process.env.VERCEL) throw new Error("The PHOTOS_S3_* settings are missing: photos have nowhere to go (docs/GO-LIVE.md).");
+    if (process.env.VERCEL) throw new Error("The PHOTOS_S3_* settings are missing: photos have nowhere to go. See .env.example.");
     return null;
   }
   const base = `${PHOTOS_S3_ENDPOINT.replace(/\/+$/, "")}/${PHOTOS_S3_BUCKET}`;

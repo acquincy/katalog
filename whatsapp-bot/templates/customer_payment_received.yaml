@@ -1,7 +1,0 @@
-name: customer_payment_received
-category: UTILITY
-language: en
-stage: 1
-intents: [payment_received]
-body: "Payment received ✅ ₦{{1}} for order {{2}}. {{3}} will deliver to {{4}}."
-example: ["35,000", "KT-4821", "Amaka Styles", "Yaba"]

@@ -10,12 +10,12 @@ export type HumanAction = "sign-up" | "reset-password";
 export async function isHuman(token: unknown, action: HumanAction, ip: string): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET?.trim();
   if (!secret) {
-    if (process.env.VERCEL) throw new Error("TURNSTILE_SECRET is not set (docs/GO-LIVE.md)");
+    if (process.env.VERCEL) throw new Error("TURNSTILE_SECRET is not set: see .env.example");
     return true;
   }
   if (typeof token !== "string" || !token || token.length > 2048) return false;
   const site = process.env.KATALOG_PUBLIC_URL?.trim();
-  if (!site || (process.env.VERCEL && isLocalOnly(site))) throw new Error("KATALOG_PUBLIC_URL is not set (docs/GO-LIVE.md)");
+  if (!site || (process.env.VERCEL && isLocalOnly(site))) throw new Error("KATALOG_PUBLIC_URL is not set: see .env.example");
   try {
     const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",

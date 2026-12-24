@@ -3,7 +3,7 @@
 Real photos, all under the Unsplash License (https://unsplash.com/license): free for commercial use, no
 permission needed, credit appreciated. Checked on 2026-12-22. In the app since 2026-12-22 (public/samples):
 printed-shirt, yellow-handbag, gold-heels, print-block-heels, head-wrap-side, wax-print-fabric, perfume, denim-shorts,
-headphones and watch. The rest are spare.
+headphones and watch. The rest are spare. The full-size originals are not kept in this repository.
 
 "Taken in" is what the photo page says; "not stated" means the page gives no place, so do not call it Nigerian.
 The licence covers the photo. It does not cover brand names, or the people shown endorsing Katalog.

@@ -14,7 +14,6 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "gate": "node tools/gate.mjs",
     "admin:password": "node tools/admin-password.mjs",
     "db:migrate": "node --env-file-if-exists=.env.local tools/migrate.mjs",
     "shop:import": "node tools/import-shop.mjs",

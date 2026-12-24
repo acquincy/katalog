@@ -13,7 +13,7 @@ async function main() {
   // The direct address when there is one: a pooler is meant for short app queries.
   const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
   if (!url) {
-    console.error("DATABASE_URL is not set. Connect the Neon database to this project first (docs/GO-LIVE.md).");
+    console.error("DATABASE_URL is not set. Connect the Neon database to this project first: see .env.example.");
     process.exit(1);
   }
   const { default: pg } = await import("pg");

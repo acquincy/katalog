@@ -23,3 +23,15 @@ Thumbs.db
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Kept on the owner's computer, not on GitHub
+/marketing/
+/KATALOG.md
+/governance/
+/docs/
+/tools/gate.mjs
+/CLAUDE.md
+/AGENTS.md
+/.claude/
+/whatsapp-bot/
+/assets/product-photos/*.jpg
