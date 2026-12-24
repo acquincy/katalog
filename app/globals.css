@@ -334,6 +334,22 @@
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
+/* The bar with a page's main button, pinned to the bottom of a phone's screen. X lays its own
+   bar over that spot, so there it is pinned only until the page reaches its place in the
+   list, where it stays and can always be scrolled clear. GATE: IDEA-WP-22-22 */
+@media (max-width: 767px) {
+  [data-app="x"] .thumb-bar {
+    position: sticky;
+    align-self: stretch;
+    margin: 1.25rem -1rem 0;
+  }
+}
+@media (min-width: 640px) and (max-width: 767px) {
+  [data-app="x"] .thumb-bar {
+    margin-inline: -1.25rem;
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -503,15 +519,16 @@
  */
 .story {
   --bar: calc(60px + env(safe-area-inset-top, 0px));
-  --stage-h: calc(100vh - var(--bar));
+  /* never so short that the words push the shop off it */
+  --stage-h: max(calc(100vh - var(--bar)), 380px);
   --stage-full: var(--stage-h);
   height: calc(var(--stage-full) + 250vh);
 }
 @supports (height: 100svh) {
   .story {
-    --stage-h: calc(100svh - var(--bar));
-    --stage-full: calc(100lvh - var(--bar));
-    height: calc(var(--stage-full) + 250svh);
+    --stage-h: max(calc(var(--sh, 100svh) - var(--bar)), 380px);
+    --stage-full: max(calc(var(--lh, 100lvh) - var(--bar)), var(--stage-h));
+    height: calc(var(--stage-full) + var(--sh, 100svh) * 2.5);
   }
 }
 .story-stage {
@@ -520,11 +537,12 @@
 }
 /* The still picture: 9 scene units square, placed by the same sums as stallFrame(). */
 .stall-poster {
-  --unit: min(calc((var(--stage-h) - 235px) / 8.3), 14.8vw);
+  --words: min(235px, var(--stage-h) * 0.5);
+  --unit: min(calc((var(--stage-h) - var(--words)) / 8.3), 14.8vw);
   width: calc(var(--unit) * 9);
   height: calc(var(--unit) * 9);
   left: calc(50% - var(--unit) * 4.5);
-  top: calc((var(--stage-h) + 235px) / 2 - var(--unit) * 4.23);
+  top: calc((var(--stage-h) + var(--words)) / 2 - var(--unit) * 4.23);
 }
 /* The scattered pictures reach further out to the sides than the shop does. */
 .stall-poster.story-poster {
@@ -536,7 +554,7 @@
   inset-inline: 0;
   top: 0;
   z-index: 10;
-  padding-top: clamp(1.25rem, 4.5svh, 2.75rem);
+  padding-top: clamp(1.25rem, var(--sh, 100svh) * 0.045, 2.75rem);
   perspective: 900px;
   pointer-events: none;
 }
@@ -575,7 +593,7 @@
 }
 /* Section titles, the same down the whole page. */
 .land-title {
-  font-size: clamp(1.75rem, 8.2vw, 3rem);
+  font-size: calc(clamp(1.75rem, 8.2vw, 3rem) / var(--tz, 1));
   line-height: 1.06;
   font-weight: 800;
   letter-spacing: -0.045em;
@@ -990,7 +1008,7 @@
 }
 .board-name {
   font-family: var(--font-display);
-  font-size: min(var(--name), calc(86cqw / (var(--letters) * 0.76)));
+  font-size: calc(min(var(--name), 86cqw / (var(--letters) * 0.76)) / var(--tz, 1));
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -1064,7 +1082,7 @@
 /* The shop front: a roof as wide as the screen, or as the card, with the sign under it.
    Roof and sign are sized to the height of the screen too, so products show below them. */
 .front {
-  --roof: clamp(58px, 9svh, 76px);
+  --roof: clamp(58px, var(--sh, 100svh) * 0.09, 76px);
   --over: 20px;
   position: relative;
 }
@@ -1105,7 +1123,7 @@
  * GATE: IDEA-WP-22-14
  */
 .shop-sign {
-  --r: clamp(46px, 6.4svh, 52px);
+  --r: clamp(46px, var(--sh, 100svh) * 0.064, 52px);
   --name: 30px;
   --rise: calc(var(--r) * 0.74);
   --in: calc(var(--r) * 0.1);
@@ -1287,7 +1305,7 @@
 }
 @media (min-width: 768px) {
   .front-wide .shop-sign {
-    --r: clamp(52px, 7.2svh, 66px);
+    --r: clamp(52px, var(--sh, 100svh) * 0.072, 66px);
     --name: 38px;
   }
   .front-wide .shop-side {
@@ -1324,7 +1342,7 @@
 }
 @media (min-width: 768px) {
   .front-wide {
-    --roof: clamp(76px, 12svh, 112px);
+    --roof: clamp(76px, var(--sh, 100svh) * 0.12, 112px);
     --over: 58px;
   }
   .front-wide .front-ground {

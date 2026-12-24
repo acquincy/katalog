@@ -772,8 +772,9 @@ export async function createStallScene(
  */
 export function stallFrame(width: number, height: number, stacked = width < 900): { unit: number; x: number; y: number } {
   if (stacked) {
-    // on a phone the words take the top 235px, and the stall fills what is left
-    const words = 235;
+    // on a phone the words take the top 235px, or half of a very short screen, and the stall
+    // fills what is left (as .stall-poster does in globals.css)
+    const words = Math.min(235, height * 0.5);
     const unit = Math.min((height - words) / 8.3, width * 0.148);
     return { unit, x: 0, y: words / 2 + unit * 0.27 };
   }

@@ -373,7 +373,7 @@ export function ProductForm({ product, onCreated }: { product?: Product; onCreat
         )}
 
         {/* Save stays under the thumb, pinned to the bottom of the screen. */}
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
+        <div className="thumb-bar fixed inset-x-0 bottom-0 z-30 border-t-[1.5px] border-ink bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-5">
           <Button type="submit" size="touch" className="mx-auto flex w-full max-w-xl lg:max-w-[58rem]" disabled={pending}>
             {pending ? "Saving…" : "Save"}
           </Button>

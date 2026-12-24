@@ -48,11 +48,14 @@ export function StoreBar({
           <Link
             href={shopPath(shop)}
             aria-label={`Katalog, ${shop.name}`}
-            className="mr-auto flex h-11 min-w-0 items-center gap-2.5 rounded-md font-heading text-base font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="mr-auto flex h-11 min-w-0 items-center gap-2.5 rounded-md font-heading text-[calc(1rem/var(--tz,1))] font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <LogoMark tone="black" className="size-[2.1em]" />
-            {/* the smallest phones have room for the mark alone beside a back button */}
-            <span className={showBack ? "max-[359px]:hidden" : undefined}>Katalog</span>
+            <LogoMark tone="black" className="size-[2.1rem]" />
+            {/* with no room for the whole name beside the buttons, it wraps out of sight and the mark stands alone */}
+            <span className="flex h-6 min-w-0 flex-wrap overflow-hidden leading-6">
+              <span aria-hidden className="h-6 w-px" />
+              <span>Katalog</span>
+            </span>
           </Link>
         )}
         <ReachLink

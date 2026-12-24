@@ -103,7 +103,7 @@ export function Opening() {
       <Awning className="relative z-20 -mx-[26px] h-28 w-[calc(100%+52px)] md:-mx-[74px] md:h-[188px] md:w-[calc(100%+148px)]" />
       <div className="under-roof relative -mt-[22px] md:-mt-[46px]">
         <div className="relative flex flex-col items-center px-5 pt-[52px] text-center md:px-8 md:pt-[94px]">
-          <h1 className="text-[clamp(2.25rem,10.5vw,4rem)] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance">Your phone is now a shop.</h1>
+          <h1 className="text-[calc(clamp(2.25rem,10.5vw,4rem)/var(--tz,1))] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance">Your phone is now a shop.</h1>
           <p className="mt-4 mb-6 max-w-[34ch] text-[17px] leading-normal text-balance text-muted-foreground md:mt-[18px] md:mb-7 md:max-w-none md:text-xl">
             Stop sending pictures one by one. Send your shop.
           </p>
@@ -368,7 +368,7 @@ export function LandingFooter({ page = "" }: { page?: string }) {
       <div className="mx-auto w-full max-w-6xl px-5 pt-12 pb-7 md:px-8 md:pt-16 md:pb-9">
         <div className="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] md:gap-12">
           <div className="col-span-2 md:col-span-1">
-            <Wordmark className="text-xl" />
+            <Wordmark className="text-xl [&>svg]:size-[2.625rem]" />
             <p className="mt-4 text-[15px] text-lavender">Your phone is now a shop.</p>
           </div>
           <FooterLinks title="Look around" links={AROUND.map((link) => ({ ...link, to: page + link.to }))} />

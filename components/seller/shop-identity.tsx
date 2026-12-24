@@ -67,7 +67,7 @@ export function ShopIdentity({
       </div>
 
       <div className="id-rule mx-3 flex shrink-0 items-center justify-between gap-3 border-t pt-2 pb-2.5 md:mx-5 md:pt-3 md:pb-4">
-        <Wordmark className="gap-2 text-[15px] font-extrabold md:text-lg" />
+        <Wordmark className="gap-2 text-[15px] font-extrabold md:text-lg [&>svg]:size-[1.97rem] md:[&>svg]:size-[2.36rem]" />
         <Button variant="outline" size="touch-sm" nativeButton={false} render={<Link href="/settings" />} className="font-bold">
           <Pencil strokeWidth={2.4} /> Edit profile
         </Button>

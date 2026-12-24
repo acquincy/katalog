@@ -78,7 +78,10 @@ export function StoryStage({ chapters }: { chapters: React.ReactNode[] }) {
       const { clientWidth: w, clientHeight: h } = box;
       travel = outer.offsetHeight - h;
       start = outer.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(box).top) || 0);
-      scene?.resize(w, fit?.offsetHeight || h, h);
+      // an app's own bar can shorten the screen mid-scroll: the stall is drawn smaller to fit, and
+      // the page's lengths stay as they were, so nothing jumps. GATE: IDEA-WP-22-22
+      const top = parseFloat(getComputedStyle(box).top) || 0;
+      scene?.resize(w, Math.min(fit?.offsetHeight || h, Math.max(380, window.innerHeight - top)), h);
     }
 
     function tick(now: number) {
@@ -124,6 +127,8 @@ export function StoryStage({ chapters }: { chapters: React.ReactNode[] }) {
         grown = 0;
         outer.style.removeProperty("--stage-full");
       }
+      measure();
+      request();
       const needs = window.innerHeight - (parseFloat(getComputedStyle(box).top) || 0);
       if (needs <= Math.max(grown, box.offsetHeight) + 1) return;
       grown = needs;

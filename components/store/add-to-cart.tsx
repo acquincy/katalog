@@ -121,7 +121,7 @@ export function AddToCart({ slug, product }: { slug: string; product: Product })
       )}
 
       {/* Buying stays under the thumb on a phone, and sits in place on wider screens. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe md:static md:mt-5 md:border-0 md:bg-transparent md:p-0">
+      <div className="thumb-bar fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe md:static md:mt-5 md:border-0 md:bg-transparent md:p-0">
         <div className="mx-auto flex max-w-3xl px-4 pt-3 md:px-0 md:pt-0">
           <Button size="touch" className="min-w-0 flex-1 px-4" onClick={add} disabled={soldOut || (!needsChoice && left === 0)}>
             {soldOut

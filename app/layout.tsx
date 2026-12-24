@@ -3,6 +3,7 @@ import { Geist_Mono, Space_Grotesk, Unbounded } from "next/font/google";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { Notices } from "@/components/notice";
 import { LOGO_PREVIEW } from "@/lib/logo";
+import { SCREEN_FIT } from "@/lib/screen-fit";
 import "./globals.css";
 
 // Sticker: Unbounded for titles and the Katalog name, Space Grotesk for text
@@ -51,9 +52,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      suppressHydrationWarning // SCREEN_FIT writes the screen's measures on it first
       className={`${display.variable} ${text.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
+        <script dangerouslySetInnerHTML={{ __html: SCREEN_FIT }} />
         {children}
         <Notices />
         <ServiceWorker />

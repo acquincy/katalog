@@ -167,7 +167,7 @@ export function CartView({ shop, products, origin }: { shop: PublicShop; product
       </aside>
 
       {/* Phone: the same two things, under the thumb. */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe lg:hidden">
+      <div className="thumb-bar fixed inset-x-0 bottom-0 z-40 border-t-[1.5px] border-ink bg-background pb-safe lg:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 pt-3">
           <div className="shrink-0">
             <p className="text-xs text-muted-foreground">Total</p>

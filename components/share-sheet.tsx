@@ -337,7 +337,7 @@ export function ShareCard({
       <svg aria-hidden viewBox="0 0 100 44" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[45px] w-full">
         <path d="M50 0 14 44M50 0 86 44" fill="none" stroke="#0b0b10" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <section className="sticker relative flex min-h-[min(calc(100svh-14.25rem),40rem)] flex-col items-center rounded-xl bg-card px-4 pt-14 pb-5 text-center">
+      <section className="sticker relative flex min-h-[min(calc(var(--sh,100svh)-14.25rem),40rem)] flex-col items-center rounded-xl bg-card px-4 pt-14 pb-5 text-center">
         <button type="button" onClick={copy} aria-label={copied ? "Link copied" : "Copy link"} title="Copy link" className={cn(chip, "left-3")}>
           {copied ? <Check className="size-[18px]" strokeWidth={2.4} /> : <Copy className="size-[18px]" strokeWidth={2.2} />}
         </button>

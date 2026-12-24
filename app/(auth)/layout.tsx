@@ -15,20 +15,20 @@ export const viewport: Viewport = { themeColor: "#5b34d9" };
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-1 flex-col bg-white lg:grid lg:grid-cols-2">
-      <header className="[--band:clamp(13rem,33svh,17.5rem)] relative isolate overflow-hidden bg-primary pt-safe text-white lg:sticky lg:top-0 lg:order-2 lg:h-dvh lg:min-h-[600px] lg:border-l-[1.5px] lg:border-ink">
+      <header className="[--band:clamp(13rem,var(--sh,100svh)*0.33,17.5rem)] relative isolate overflow-hidden bg-primary pt-safe text-white lg:sticky lg:top-0 lg:order-2 lg:h-dvh lg:min-h-[600px] lg:border-l-[1.5px] lg:border-ink">
         <AuthKey className="right-[-0.875rem] bottom-2.5 -z-10 w-[min(66vw,var(--band)-0.25rem,100vw-8.5rem)] lg:right-auto lg:bottom-0 lg:left-1/2 lg:w-[min(83vh,50vw)] lg:-translate-x-1/2" />
 
         <div className="pointer-events-none flex h-(--band) flex-col px-5 lg:h-auto lg:items-center lg:px-8 lg:pt-[clamp(2rem,7vh,4rem)]">
           <Link
             href="/"
             aria-label="Katalog"
-            className="pointer-events-auto mt-4 flex h-11 w-fit items-center gap-2.5 rounded-md font-heading text-base font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
+            className="pointer-events-auto mt-4 flex h-11 w-fit items-center gap-2.5 rounded-md font-heading text-[calc(1rem/var(--tz,1))] font-bold tracking-[-0.02em] outline-none focus-visible:ring-2 focus-visible:ring-white lg:hidden"
           >
             {/* white tile, black K: it stands out on the violet */}
-            <LogoMark tone="white" className="size-[2.1em]" />
+            <LogoMark tone="white" className="size-[2.1rem]" />
             Katalog
           </Link>
-          <h2 className="mt-5 max-w-[9.5rem] text-2xl leading-[1.1] font-extrabold tracking-[-0.045em] sm:max-w-xs sm:text-4xl lg:mt-0 lg:max-w-none lg:text-center lg:text-[2.375rem] lg:leading-[1.06]">
+          <h2 className="mt-5 max-w-[9.5rem] text-[calc(1.5rem/var(--tz,1))] leading-[1.1] font-extrabold tracking-[-0.045em] sm:max-w-xs sm:text-4xl lg:mt-0 lg:max-w-none lg:text-center lg:text-[2.375rem] lg:leading-[1.06]">
             Come in, we’re open.
           </h2>
         </div>

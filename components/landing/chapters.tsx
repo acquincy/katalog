@@ -8,7 +8,7 @@ function Chapter({ title, narrow, children }: { title: string; narrow?: boolean;
     <>
       <h2
         className={cn(
-          "text-[clamp(1.625rem,7.6vw,2rem)] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance min-[900px]:text-[clamp(2rem,3.2vw,2.75rem)]",
+          "text-[calc(clamp(1.625rem,7.6vw,2rem)/var(--tz,1))] leading-[1.06] font-extrabold tracking-[-0.045em] text-balance min-[900px]:text-[calc(clamp(2rem,3.2vw,2.75rem)/var(--tz,1))]",
           narrow && "min-[900px]:max-w-[9.5em]",
         )}
       >

@@ -38,8 +38,8 @@ export function LogoMark({
 
 export function Wordmark({ className, tone }: { className?: string; tone?: LogoTone | "white" }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 font-heading text-base font-bold tracking-[-0.02em]", className)}>
-      <LogoMark className="size-[2.1em]" tone={tone} />
+    <span className={cn("inline-flex items-center gap-2.5 font-heading text-[calc(1rem/var(--tz,1))] font-bold tracking-[-0.02em]", className)}>
+      <LogoMark className="size-[2.1rem]" tone={tone} />
       Katalog
     </span>
   );

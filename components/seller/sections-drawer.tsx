@@ -107,7 +107,7 @@ function SectionsList({ shop, products, onClose }: { shop: Shop; products: Produ
 
   return (
     <Dialog open onOpenChange={(next) => !next && close()}>
-      <DialogContent showCloseButton={false} className="flex max-h-[80dvh] flex-col gap-0 rounded-2xl p-0 sm:max-w-sm">
+      <DialogContent showCloseButton={false} className="flex max-h-[80dvh] flex-col overflow-visible gap-0 rounded-2xl p-0 sm:max-w-sm">
         <DialogTitle className="sr-only">Sections</DialogTitle>
         {/* the close button floats above the list, at its top right corner */}
         <button
