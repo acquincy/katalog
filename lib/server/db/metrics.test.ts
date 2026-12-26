@@ -32,8 +32,8 @@ beforeAll(async () => {
 
 it("works on a site where nothing has happened yet", async () => {
   const m = await readMetrics(db.query, 7);
-  expect(m.reached).toEqual({ now: 0, before: 0, today: 0, comparable: false });
-  expect(m).toMatchObject({ countingSince: null, quiet: null, top: [], cameBack: { joined: 0, back: 0 }, totals: { sellers: 0, shops: 0, products: 0, shared: 0 } });
+  expect(m.counts.buyers).toEqual({ total: 0, now: 0, before: 0, comparable: false, series: Array(7).fill(0), previous: Array(7).fill(0) });
+  expect(m).toMatchObject({ quiet: null, top: [], cameBack: { joined: 0, back: 0 }, totals: { sellers: 0, shops: 0, products: 0 } });
 });
 
 describe("a site with some life in it", () => {
@@ -63,18 +63,33 @@ describe("a site with some life in it", () => {
     await db.query("INSERT INTO feedback (id, kind, message) VALUES ($1,'problem','It broke'), ($2,'idea','More colours')", [uuidv7(), uuidv7()]);
   });
 
-  it("compares full days with the full days before, and keeps today apart", async () => {
-    const m = await readMetrics(db.query, 7);
-    expect(m.visitors).toEqual({ now: 40, before: 15, today: 2, comparable: true });
-    expect(m.reached).toMatchObject({ now: 6, before: 0 });
-    expect(m.sellers).toEqual({ now: 2, before: 0, today: 1, comparable: true });
-    expect(Object.values(m.daily.visitors)).toEqual(expect.arrayContaining([30, 10]));
-    expect((await readMetrics(db.query, 28)).visitors.comparable).toBe(false); // counting is only 20 days old
+  it("counts up to today, and compares only full days with the same weekdays before", async () => {
+    const { counts } = await readMetrics(db.query, 7);
+    // 10 were 7 days ago: today's weekday, so on the chart but not in the change
+    expect(counts.visitors).toEqual({ total: 32, now: 30, before: 15, comparable: true, series: [0, 0, 0, 0, 0, 30, 2], previous: [0, 0, 0, 0, 0, 15, 10] });
+    expect(counts.buyers).toMatchObject({ total: 6, now: 6, before: 0 });
+    expect(counts.sellers).toMatchObject({ total: 3, now: 2, before: 0, comparable: true });
+    expect((await readMetrics(db.query, 28)).counts.visitors.comparable).toBe(false); // counting is only 20 days old
   });
 
-  it("counts a seller as active for working on or sharing a shop, not for joining", async () => {
+  it("loses nothing when the long period is drawn in weeks", async () => {
+    const { visitors } = (await readMetrics(db.query, 84)).counts;
+    expect(visitors.series).toHaveLength(12);
+    expect(visitors.series.slice(-3)).toEqual([1, 25, 32]);
+    expect(visitors.total).toBe(58);
+  });
+
+  it("counts a seller as active once, for working on or sharing a shop, not for joining", async () => {
     // now: Amaka and Bola, not Ada. before: only Amaka, who shared twice
-    expect((await readMetrics(db.query, 7)).active).toMatchObject({ now: 2, before: 1 });
+    const { active } = (await readMetrics(db.query, 7)).counts;
+    expect(active).toMatchObject({ total: 2, before: 1 });
+    expect(active.series.reduce((a, b) => a + b)).toBe(2);
+  });
+
+  it("matches shops that had a buyer with the shops open at the time", async () => {
+    const { matched, shops } = (await readMetrics(db.query, 7)).counts;
+    expect(matched).toMatchObject({ total: 1, before: 0 });
+    expect(shops).toMatchObject({ total: 3, now: 3, before: 2, series: [2, 2, 2, 3, 3, 3, 3] });
   });
 
   it("follows the sellers who joined in the period", async () => {
@@ -85,10 +100,10 @@ describe("a site with some life in it", () => {
   it("sees who came back, who went quiet and who does best", async () => {
     const m = await readMetrics(db.query, 7);
     expect(m.cameBack).toEqual({ joined: 2, back: 1 });
-    expect(m.quiet).toMatchObject({ count: 1, shops: [{ slug: "quiet" }] });
-    expect(m.top).toEqual([{ id: amakaShop, name: "amaka", slug: "amaka", visitors: 42, reached: 6 }]);
+    expect(m.quiet).toMatchObject({ count: 1, shops: [{ name: "quiet", idle: 40 }] });
+    expect(m.top).toEqual([{ id: amakaShop, name: "amaka", visitors: 32, buyers: 6 }]);
     expect(m.problems).toEqual({ errors: 3, reported: 1 });
-    expect(m.totals).toEqual({ sellers: 5, shops: 3, products: 4, shared: 1 });
+    expect(m.totals).toEqual({ sellers: 5, shops: 3, products: 4 });
   });
 
   it("says which app visitors and buyers came from, the unknown last, without changing the totals", async () => {
@@ -101,16 +116,17 @@ describe("a site with some life in it", () => {
     await countInShop(db.query, "bola", ["visit"], null, "tiktok");
     const m = await readMetrics(db.query, 7);
     expect(m.sources).toEqual([
-      { source: "tiktok", visitors: 2, reached: 0 },
-      { source: "whatsapp", visitors: 1, reached: 1 },
-      { source: "unknown", visitors: 2, reached: 0 },
+      { source: "tiktok", visitors: 2, buyers: 0 },
+      { source: "whatsapp", visitors: 1, buyers: 1 },
+      { source: "unknown", visitors: 2, buyers: 0 },
     ]);
-    expect(m.visitors.today).toBe(before.visitors.today + 5);
+    expect(m.counts.visitors.total).toBe(before.counts.visitors.total + 5);
+    expect(m.carts).toEqual({ filled: 1, bought: 1 });
     await db.query("DELETE FROM daily_counts WHERE source <> ''");
   });
 
   it("adds to one row a day, and never for a seller in their own shop or a shop that is not there", async () => {
-    const today = async () => (await readMetrics(db.query, 7)).visitors.today;
+    const today = async () => (await readMetrics(db.query, 7)).counts.visitors.series[6];
     await countInShop(db.query, "AMAKA", ["visit", "visit", "product"], null);
     await countInShop(db.query, "amaka", ["visit"], ada);
     await countInShop(db.query, "amaka", ["visit"], amaka);

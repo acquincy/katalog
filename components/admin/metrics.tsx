@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { Empty } from "@/components/admin/parts";
-import { biggestDrop, PERIODS, share, trendOf, trendWords, type FunnelStep, type Metrics, type PeriodDays, type Pulse, type Verdict } from "@/lib/metrics";
+import { changeWords, percent, PERIODS, ratio, type Change, type FunnelStep, type Kind, type Metrics, type PeriodDays } from "@/lib/metrics";
 import { SOURCES } from "@/lib/source";
 import { cn } from "@/lib/utils";
 
@@ -11,15 +9,16 @@ const n = (value: number) => value.toLocaleString("en-NG");
 
 export function PeriodPicker({ days }: { days: PeriodDays }) {
   return (
-    <nav aria-label="Period" className="flex gap-1.5">
+    <nav aria-label="Period" className="flex rounded-lg border bg-card p-0.5">
       {PERIODS.map((p) => (
         <Link
           key={p.days}
           href={p.days === 7 ? "/admin" : `/admin?days=${p.days}`}
+          aria-label={`${p.days} days`}
           aria-current={p.days === days ? "true" : undefined}
           className={cn(
-            "relative flex h-9 items-center rounded-full px-3.5 text-sm font-semibold outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-2 focus-visible:ring-ring",
-            p.days === days ? "bg-ink text-white" : "ink-line bg-card hover:bg-secondary",
+            "relative flex h-8 items-center rounded-md px-3 text-[13px] font-semibold outline-none after:absolute after:inset-x-0 after:-inset-y-1.5 focus-visible:ring-2 focus-visible:ring-ring",
+            p.days === days ? "bg-ink text-white" : "hover:bg-secondary",
           )}
         >
           {p.label}
@@ -29,123 +28,168 @@ export function PeriodPicker({ days }: { days: PeriodDays }) {
   );
 }
 
-const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
-
-export function VerdictCard({ verdict, period, note }: { verdict: Verdict; period: string; note?: string }) {
+/** Dark when the move is bigger than luck, pale when it may not be. */
+export function ChangeMark({ change, kind }: { change: Change; kind: Kind }) {
+  const way = !change || change.by === 0 ? "" : change.by > 0 ? "▲" : "▼";
   return (
-    <section className="sticker rounded-xl bg-primary p-5 text-white md:p-6">
-      <p className="text-sm font-semibold">{period}</p>
-      <p className="mt-2 font-heading text-3xl leading-none font-extrabold tracking-[-0.04em] md:text-4xl">{verdict.state}</p>
-      {verdict.up.length > 0 && <p className="mt-3 text-[15px]">Up: {list(verdict.up)}</p>}
-      {verdict.down.length > 0 && <p className={cn("text-[15px]", verdict.up.length ? "mt-1" : "mt-3")}>Down: {list(verdict.down)}</p>}
-      {note && <p className="mt-3 text-[15px]">{note}</p>}
+    <span className={cn("text-xs font-semibold whitespace-nowrap tabular-nums", change?.sure ? "text-ink" : "text-muted-foreground/80")}>
+      {way && (
+        <>
+          <span aria-hidden className="text-[9px]">{way} </span>
+          <span className="sr-only">{way === "▲" ? "up " : "down "}</span>
+        </>
+      )}
+      {changeWords(change, kind)}
+    </span>
+  );
+}
+
+export function Card({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
+  return (
+    <section className={cn("min-w-0 rounded-lg border bg-card p-4", className)}>
+      <h2 className="mb-3 font-sans text-[15px] leading-tight font-bold tracking-normal">{title}</h2>
+      {children}
     </section>
   );
 }
 
-export function PulseTile({ label, hint, pulse }: { label: string; hint: string; pulse: Pulse }) {
-  const trend = trendOf(pulse);
-  const Arrow = trend === "up" ? ArrowUp : trend === "down" ? ArrowDown : null;
-  return (
-    <li className="sticker flex min-w-0 flex-col rounded-xl bg-card p-4">
-      <h2 className="font-sans text-sm leading-snug font-bold tracking-normal">{label}</h2>
-      <p className="mt-2 font-heading text-3xl leading-none font-extrabold tracking-[-0.04em] tabular-nums">{n(pulse.now)}</p>
-      <p className={cn("mt-2 flex items-start gap-1 text-sm leading-snug", Arrow ? "font-semibold" : "text-muted-foreground")}>
-        {Arrow && <Arrow aria-hidden className="mt-0.5 size-4 shrink-0" strokeWidth={2.6} />}
-        {trendWords(pulse)}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground tabular-nums">{n(pulse.today)} today so far</p>
-      <p className="mt-auto pt-3 text-[13px] leading-snug text-muted-foreground">{hint}</p>
-    </li>
-  );
-}
+type Row = { key: string; label: React.ReactNode; bar?: number; cells: React.ReactNode[] };
 
-/** How far people get, one row a step. The step where most of them stop is named. */
-export function Funnel({ steps, empty }: { steps: FunnelStep[]; empty: string }) {
-  const most = Math.max(...steps.map((s) => s.count));
-  if (most === 0) return <Empty>{empty}</Empty>;
-  const drop = biggestDrop(steps);
+/** Every list on the page: a name, sometimes a bar, then numbers. */
+export function NumberTable({ heads, rows }: { heads?: string[]; rows: Row[] }) {
+  if (rows.length === 0) return <p className="py-6 text-center text-sm text-muted-foreground">No data</p>;
   return (
-    <>
-      <p className="mb-3 text-sm text-muted-foreground">Today included. % is out of the step before</p>
-      <ol className="grid gap-3">
-        {steps.map((step, i) => (
-          <li key={step.label}>
-            <div className="flex items-baseline justify-between gap-3 text-[15px]">
-              <span className="min-w-0">{step.label}</span>
-              <span className="shrink-0 font-semibold tabular-nums">
-                {n(step.count)}
-                {i > 0 && steps[i - 1].count > 0 && step.count <= steps[i - 1].count && (
-                  <span className="ml-2 inline-block w-10 text-right font-normal text-muted-foreground">{share(step.count, steps[i - 1].count)}</span>
-                )}
-                {(i === 0 || steps[i - 1].count === 0 || step.count > steps[i - 1].count) && <span aria-hidden className="ml-2 inline-block w-10" />}
-              </span>
-            </div>
-            <div aria-hidden className="mt-1 h-2.5 rounded-r-[4px] bg-muted">
-              <div className="h-full rounded-r-[4px] bg-primary" style={{ width: `${(step.count / most) * 100}%` }} />
-            </div>
-            {i === drop && (
-              <p className="mt-1.5 w-fit rounded-full bg-ink px-2.5 py-0.5 text-[13px] font-semibold text-white">
-                Most stop before this: {n(steps[i - 1].count - step.count)}
-              </p>
-            )}
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
-
-/** Which apps bring visitors, and which of those bring buyers. */
-export function Sources({ rows }: { rows: Metrics["sources"] }) {
-  const all = rows.reduce((sum, r) => sum + r.visitors, 0);
-  if (all === 0) return <Empty>No visitors with a source yet</Empty>;
-  return (
-    <>
-      <table className="w-full text-[15px]">
-        <thead className="text-left text-sm text-muted-foreground">
-          <tr>
-            <th className="pb-2 font-normal">From</th>
-            <th className="pb-2 pl-3 text-right font-normal">Visitors</th>
-            <th className="pb-2 pl-3 text-right font-normal">Share</th>
-            <th className="pb-2 pl-3 text-right font-normal">Buyers</th>
+    <table className="w-full text-sm">
+      {heads && (
+        <thead>
+          <tr className="text-xs text-muted-foreground">
+            {heads.map((h, i) => (
+              <th key={h} scope="col" className={cn("pb-1.5 font-medium", i === 0 ? "text-left" : "pl-3 text-right")}>
+                {h}
+              </th>
+            ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
-          {rows.map((r) => (
-            <tr key={r.source}>
-              <th scope="row" className="py-2 text-left font-semibold">
-                {SOURCES[r.source]}
-              </th>
-              <td className="pl-3 text-right tabular-nums">{n(r.visitors)}</td>
-              <td className="pl-3 text-right text-muted-foreground tabular-nums">{share(r.visitors, all)}</td>
-              <td className="pl-3 text-right font-semibold tabular-nums">{n(r.reached)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-3 text-[13px] leading-snug text-muted-foreground">Today included. Unknown is mostly copied links: the app did not say.</p>
-    </>
+      )}
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.key}>
+            <th scope="row" className="w-full max-w-0 py-1.5 text-left font-medium">
+              <span className="block truncate">{r.label}</span>
+              {r.bar !== undefined && (
+                <span aria-hidden className="mt-1 block h-1.5 rounded-r-[3px] bg-muted">
+                  <span className="block h-full rounded-r-[3px] bg-primary" style={{ width: `${r.bar * 100}%` }} />
+                </span>
+              )}
+            </th>
+            {r.cells.map((cell, i) => (
+              <td key={i} className={cn("min-w-12 pl-3 text-right align-top leading-8 whitespace-nowrap tabular-nums", i === 0 ? "font-bold" : "text-muted-foreground")}>
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-export function Facts({ rows }: { rows: { label: string; value: React.ReactNode; href?: string }[] }) {
+/** Each step as a share of the first, the way Shopify works out its rates. */
+export function Funnel({ steps }: { steps: FunnelStep[] }) {
+  const first = steps[0].count;
+  const most = Math.max(...steps.map((s) => s.count));
   return (
-    <dl className="divide-y divide-border">
+    <NumberTable
+      rows={(most === 0 ? [] : steps).map((s, i) => ({
+        key: s.label,
+        label: s.label,
+        bar: s.count / most,
+        cells: [n(s.count), i > 0 && s.count <= first ? percent(ratio(s.count, first)) : ""],
+      }))}
+    />
+  );
+}
+
+export function Sources({ rows }: { rows: Metrics["sources"] }) {
+  const most = Math.max(1, ...rows.map((r) => r.visitors));
+  return (
+    <NumberTable
+      heads={["", "Visitors", "Conv."]}
+      rows={rows.map((r) => ({ key: r.source, label: SOURCES[r.source], bar: r.visitors / most, cells: [n(r.visitors), percent(ratio(r.buyers, r.visitors))] }))}
+    />
+  );
+}
+
+const shopLink = (id: string, name: string) => (
+  <Link href={`/admin/shops/${id}`} className="underline-offset-4 hover:underline">
+    {name}
+  </Link>
+);
+
+export function TopShops({ rows }: { rows: Metrics["top"] }) {
+  return (
+    <NumberTable
+      heads={["", "Buyers", "Visitors", "Conv."]}
+      rows={rows.map((s) => ({ key: s.id, label: shopLink(s.id, s.name), cells: [n(s.buyers), n(s.visitors), percent(ratio(s.buyers, s.visitors))] }))}
+    />
+  );
+}
+
+export function QuietShops({ quiet }: { quiet: Metrics["quiet"] }) {
+  return (
+    <NumberTable heads={["", "Days"]} rows={(quiet?.shops ?? []).map((s) => ({ key: s.id, label: shopLink(s.id, s.name), cells: [n(s.idle)] }))} />
+  );
+}
+
+export function Stats({ rows, narrow }: { rows: { label: string; value: string; href?: string }[]; narrow: boolean }) {
+  return (
+    <dl className={cn("grid grid-cols-2 content-around gap-x-4 gap-y-5 rounded-lg border bg-card p-4 sm:grid-cols-4", narrow ? "lg:col-span-2" : "lg:col-span-3 lg:grid-cols-8")}>
       {rows.map(({ label, value, href }) => (
-        <div key={label} className="flex items-baseline justify-between gap-4 py-2.5 text-[15px] first:pt-0 last:pb-0">
-          <dt className="min-w-0">
+        <div key={label} className="flex min-w-0 flex-col-reverse justify-end">
+          <dt className="text-xs text-muted-foreground">
             {href ? (
-              <Link href={href} className="underline-offset-4 hover:underline">
+              <Link href={href} className="underline underline-offset-4 hover:text-ink">
                 {label}
               </Link>
             ) : (
               label
             )}
           </dt>
-          <dd className="shrink-0 font-semibold tabular-nums">{value}</dd>
+          <dd className="text-xl leading-tight font-bold tracking-[-0.02em] tabular-nums">{value}</dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The only words on the page, folded away. */
+const MEANS: [string, string][] = [
+  ["Visitors", "Browsers that opened a shop, once a day per shop"],
+  ["Add to cart", "Added to cart ÷ visitors"],
+  ["Buyers", "Tapped BUY, Chat or the phone number. Not payments"],
+  ["Conversion", "Buyers ÷ visitors"],
+  ["Active sellers", "Changed or shared their shop"],
+  ["Match rate", "Shops with a buyer ÷ shops open"],
+  ["Code sent", "Sign-up form sent and code emailed"],
+  ["Abandoned", "Carts where BUY was never tapped"],
+  ["Week 2", "New sellers who worked on their shop in week 2"],
+  ["Quiet", "No visitor and no change for 2 weeks"],
+  ["Unknown", "The app did not say. Mostly copied links"],
+  ["▲ ▼", "Full days, against the same weekdays before. Pale = may be luck"],
+];
+
+export function Meanings() {
+  return (
+    <details className="mt-4 text-[13px]">
+      <summary className="w-fit cursor-pointer rounded-md py-1 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">Definitions</summary>
+      <dl className="mt-2 grid gap-x-8 gap-y-1.5 md:grid-cols-2">
+        {MEANS.map(([word, means]) => (
+          <div key={word} className="flex gap-3">
+            <dt className="w-28 shrink-0 font-semibold">{word}</dt>
+            <dd className="text-muted-foreground">{means}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   );
 }

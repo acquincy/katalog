@@ -1,52 +1,55 @@
 import { describe, expect, it } from "vitest";
 import { newSteps } from "./count";
-import { bars, biggestDrop, periodFrom, trendOf, trendWords, verdictOf, type Pulse } from "./metrics";
+import { axisTop, changeOf, changeWords, kpisOf, percent, periodFrom, pointsOf, rateChange, type Count, type Metrics } from "./metrics";
 
-const pulse = (now: number, before: number, comparable = true): Pulse => ({ now, before, today: 0, comparable });
+const count = (now: number, before: number, comparable = true): Count => ({ total: now, now, before, comparable, series: [], previous: [] });
 
-describe("whether a number moved", () => {
-  it("does not call chance a trend", () => {
-    expect(trendOf(pulse(13, 10))).toBe("flat");
-    expect(trendOf(pulse(3, 1))).toBe("early");
-    expect(trendOf(pulse(40, 20))).toBe("up");
-    expect(trendOf(pulse(20, 40))).toBe("down");
-    expect(trendOf(pulse(0, 12))).toBe("down");
+describe("how much a number moved", () => {
+  it("stresses only what is bigger than luck", () => {
+    expect(changeOf(count(13, 10))).toMatchObject({ sure: false });
+    expect(changeOf(count(3, 1))).toEqual({ by: 2, sure: false });
+    expect(changeOf(count(40, 20))).toEqual({ by: 1, sure: true });
+    expect(changeOf(count(20, 40))).toEqual({ by: -0.5, sure: true });
   });
-  it("does not compare with a time before it was counting", () => {
-    expect(trendOf(pulse(500, 0, false))).toBe("early");
-    expect(trendWords(pulse(500, 0, false))).toBe("Too early to compare");
+  it("has nothing to say without a period before", () => {
+    expect(changeOf(count(500, 100, false))).toBeNull();
+    expect(changeOf(count(5, 0))).toBeNull();
+    expect(changeWords(null, "count")).toBe("–");
   });
-  it("says it in words", () => {
-    expect(trendWords(pulse(30, 15))).toBe("Up 100% (was 15)");
-    expect(trendWords(pulse(1000, 2000))).toBe("Down 50% (was 2,000)");
-    expect(trendWords(pulse(20, 0))).toBe("Up (was 0)");
+  it("gives a rate its change in points", () => {
+    const change = rateChange(count(300, 200), count(1000, 1000));
+    expect(change).toMatchObject({ sure: true });
+    expect(changeWords(change, "rate")).toBe("10pt");
+    expect(rateChange(count(3, 2), count(9, 10))).toMatchObject({ sure: false });
+    expect(rateChange(count(0, 0), count(20, 20))).toEqual({ by: 0, sure: false });
+    expect(rateChange(count(1, 1), count(5, 0))).toBeNull();
   });
 });
 
-it("gives one verdict, and why", () => {
-  const of = (...p: Pulse[]) => verdictOf(p.map((pulse, i) => ({ label: `n${i}`, pulse })));
-  expect(of(pulse(40, 20), pulse(10, 10))).toEqual({ state: "Growing", up: ["n0"], down: [] });
-  expect(of(pulse(40, 20), pulse(20, 40))).toEqual({ state: "Mixed", up: ["n0"], down: ["n1"] });
-  expect(of(pulse(20, 40), pulse(1, 0)).state).toBe("Slipping");
-  expect(of(pulse(10, 10)).state).toBe("Steady");
-  expect(of(pulse(2, 1), pulse(0, 0)).state).toBe("Too early to tell");
+it("works out each rate from its own two counts", () => {
+  const c = (total: number, series: number[]): Count => ({ total, now: total, before: 0, series, previous: series.map(() => 0), comparable: false });
+  const counts = { visitors: c(50, [0, 50]), carts: c(10, [0, 10]), buyers: c(5, [0, 5]), sellers: c(1, [0, 1]), active: c(1, [1, 1]), listed: c(3, [3, 0]), matched: c(1, [0, 1]), shops: c(4, [4, 4]) } satisfies Metrics["counts"];
+  const by = Object.fromEntries(kpisOf({ counts }).map((k) => [k.key, k]));
+  expect([by.cart.value, by.conversion.value, by.match.value]).toEqual([0.2, 0.1, 0.25]);
+  expect(by.conversion.series).toEqual([null, 0.1]); // no visitors: no rate, not 0%
+  expect(by.visitors).toMatchObject({ value: 50, change: null, previous: null });
 });
 
-it("finds where most people stop, only with enough people to say", () => {
-  const steps = (...counts: number[]) => counts.map((count) => ({ label: "", count }));
-  expect(biggestDrop(steps(100, 80, 20, 15))).toBe(2);
-  expect(biggestDrop(steps(9, 1))).toBeNull();
-  expect(biggestDrop(steps(20, 20, 25))).toBeNull();
+it("writes percentages short", () => {
+  expect([null, 0, 0.042, 0.04, 0.384, 1].map(percent)).toEqual(["–", "0%", "4.2%", "4%", "38%", "100%"]);
 });
 
-it("draws a bar a day, and a bar a week for the long period, losing nothing", () => {
-  const week = bars({ "2026-12-22": 4, "2026-12-16": 1, "2026-12-15": 9 }, "2026-12-22", 7);
-  expect(week.map((b) => b.count)).toEqual([1, 0, 0, 0, 0, 0, 4]);
-  expect(week[6]).toMatchObject({ from: "2026-12-22", to: "2026-12-22" });
-  const long = bars({ "2026-12-22": 4, "2026-12-16": 1, "2026-12-15": 9 }, "2026-12-22", 84);
-  expect(long).toHaveLength(12);
-  expect(long[11]).toEqual({ from: "2026-12-16", to: "2026-12-22", count: 5 });
-  expect(long[10].count).toBe(9);
+it("tops the axis with a number that halves cleanly", () => {
+  expect([[0], [2], [3], [11], [21], [57], [130], [1868]].map((v) => axisTop(v, "count"))).toEqual([2, 2, 4, 20, 30, 60, 200, 2000]);
+  expect([[0.33], [0.9], [0.015]].map((v) => axisTop(v, "rate"))).toEqual([0.4, 1, 0.02]);
+});
+
+it("ends every period today, a point a day or a week", () => {
+  const week = pointsOf("2026-12-26", 7);
+  expect([week.length, week[0].from, week[6]]).toEqual([7, "2026-12-20", { from: "2026-12-26", to: "2026-12-26" }]);
+  expect(pointsOf("2026-12-26", 7, 1)[6].to).toBe("2026-12-19");
+  const long = pointsOf("2026-12-26", 84);
+  expect([long.length, long[11]]).toEqual([12, { from: "2026-12-20", to: "2026-12-26" }]);
 });
 
 it("only takes the periods it offers", () => {
