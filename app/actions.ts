@@ -8,7 +8,9 @@ import { parseNairaToKobo } from "@/lib/money";
 import { normalisePhone } from "@/lib/phone";
 import {
   AccountError,
+  allowNotice,
   checkSignIn,
+  cleanEmail,
   CODE_MINUTES,
   finishReset,
   finishSignUp,
@@ -22,12 +24,12 @@ import { query } from "@/lib/server/db/client";
 import { allow } from "@/lib/server/db/limits";
 import { SlugTakenError } from "@/lib/server/db/shops";
 import { EmailError, sendEmail } from "@/lib/server/email/send";
-import { passwordChangedMail, resetPasswordMail, verifyEmailMail } from "@/lib/server/email/templates";
+import { loginMail, passwordChangedMail, resetPasswordMail, verifyEmailMail, welcomeMail, type Mail } from "@/lib/server/email/templates";
 import { isHuman, type HumanAction } from "@/lib/server/human";
 import { logError } from "@/lib/server/log";
 import { MAX_PIXELS, photoPixels, putPhoto, sniffPhoto } from "@/lib/server/media-storage";
 import { getOrigin } from "@/lib/server/origin";
-import { clientIp } from "@/lib/server/request";
+import { clientDevice, clientIp } from "@/lib/server/request";
 import { closeSession, forgetCode, openSession, rememberCode, SignedOutError, waitingCode } from "@/lib/server/seller-session";
 import { getShop, getShopData, mutate, sellerForWrite, slugsLike, slugTaken, uuidv7 } from "@/lib/server/store";
 import type { ActionResult, Product, Shop, Variant } from "@/lib/types";
@@ -76,12 +78,27 @@ async function needHuman(token: string, action: HumanAction) {
   if (!(await isHuman(token, action, await clientIp()))) throw new UserError("Couldn’t check you’re a person. Try again");
 }
 
+/**
+ * Sent once the answer is on its way: the person never waits for it, and it failing never
+ * undoes what they did. `allowed` can hold it back. GATE: IDEA-WP-22-23
+ */
+function emailLater(what: string, email: string, mail: Mail, allowed?: () => Promise<boolean>) {
+  after(async () => {
+    try {
+      if (allowed && !(await allowed())) return console.warn(`${what} email held back: the day's limit is reached`);
+      await sendEmail(email, mail);
+    } catch (err) {
+      console.error(`${what} email failed`, (err as Error).message);
+    }
+  });
+}
+
 /** Checks the email and password and emails a code. The account is made by `verifySignUp`. */
 export async function signUp(email: string, password: string, human: string): Promise<ActionResult> {
   return guard(async () => {
     await needHuman(human, "sign-up");
     const sent = await startSignUp(email, password, await clientIp());
-    await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES));
+    await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES, await getOrigin()));
     await rememberCode(sent.token);
     after(() => tryCount("sign_up"));
     return {};
@@ -90,9 +107,10 @@ export async function signUp(email: string, password: string, human: string): Pr
 
 export async function verifySignUp(code: string): Promise<ActionResult> {
   return guard(async () => {
-    const seller = await finishSignUp(await waitingCode(), text6(code));
-    await openSession(seller);
+    const { sellerId, email } = await finishSignUp(await waitingCode(), text6(code));
+    await openSession(sellerId);
     await forgetCode();
+    emailLater("welcome", email, welcomeMail(await getOrigin()), () => allowNotice(sellerId));
     return {};
   });
 }
@@ -102,29 +120,25 @@ export async function resendCode(): Promise<ActionResult> {
   return guard(async () => {
     const sent = await makeNewCode(await waitingCode(), await clientIp());
     await rememberCode(sent.token);
-    if (sent.purpose === "reset_password") emailResetCode(sent);
-    else await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES));
+    if (sent.purpose === "reset_password") emailResetCode(sent, await getOrigin());
+    else await sendEmail(sent.email, verifyEmailMail(sent.code, CODE_MINUTES, await getOrigin()));
     return {};
   });
 }
 
 export async function signIn(email: string, password: string): Promise<ActionResult> {
   return guard(async () => {
-    await openSession(await checkSignIn(email, password, await clientIp()));
+    const sellerId = await checkSignIn(email, password, await clientIp());
+    await openSession(sellerId);
+    const mail = loginMail({ device: await clientDevice(), at: new Date(), origin: await getOrigin() });
+    emailLater("login", cleanEmail(email), mail, () => allowNotice(sellerId));
     return {};
   });
 }
 
-/** Sent once the answer is on its way, so how long it takes does not tell who has an account. */
-function emailResetCode({ email, code }: CodeSent) {
-  if (!code) return;
-  after(async () => {
-    try {
-      await sendEmail(email, resetPasswordMail(code, CODE_MINUTES));
-    } catch (err) {
-      console.error("password code email failed", (err as Error).message);
-    }
-  });
+/** Sent later, so how long the answer takes does not tell who has an account. */
+function emailResetCode({ email, code }: CodeSent, origin: string) {
+  if (code) emailLater("password code", email, resetPasswordMail(code, CODE_MINUTES, origin));
 }
 
 export async function startPasswordReset(email: string, human: string): Promise<ActionResult> {
@@ -132,7 +146,7 @@ export async function startPasswordReset(email: string, human: string): Promise<
     await needHuman(human, "reset-password");
     const sent = await startReset(email, await clientIp());
     await rememberCode(sent.token);
-    emailResetCode(sent);
+    emailResetCode(sent, await getOrigin());
     return {};
   });
 }
@@ -142,14 +156,7 @@ export async function finishPasswordReset(code: string, password: string): Promi
     const { sellerId, email } = await finishReset(await waitingCode(), text6(code), password);
     await openSession(sellerId);
     await forgetCode();
-    const origin = await getOrigin();
-    after(async () => {
-      try {
-        await sendEmail(email, passwordChangedMail(origin));
-      } catch (err) {
-        console.error("password changed email failed", (err as Error).message);
-      }
-    });
+    emailLater("password changed", email, passwordChangedMail(await getOrigin()));
     return {};
   });
 }

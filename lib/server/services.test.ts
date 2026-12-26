@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,14 +7,15 @@ import { cleanPage } from "../feedback";
 const dir = await mkdtemp(path.join(os.tmpdir(), "katalog-services-"));
 vi.stubEnv("KATALOG_DATA_DIR", dir);
 const { sendEmail } = await import("./email/send");
-const { feedbackReplyMail, newFeedbackMail, verifyEmailMail } = await import("./email/templates");
+const { feedbackReplyMail, loginMail, newFeedbackMail, passwordChangedMail, resetPasswordMail, verifyEmailMail, welcomeMail } = await import("./email/templates");
 const { getPhoto, photoExt, photoPixels, putPhoto, sniffPhoto } = await import("./media-storage");
 const { isHuman } = await import("./human");
 const { logError } = await import("./log");
 
 const NAME = "01a28ef9-5ad0-7fe8-a966-311d73879d58.jpg";
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
-const mail = verifyEmailMail("012345", 15);
+const SITE = "https://example.com";
+const mail = verifyEmailMail("012345", 15, SITE);
 
 afterAll(() => rm(dir, { recursive: true, force: true }));
 afterEach(() => {
@@ -64,10 +65,51 @@ describe("emails", () => {
       feedbackReplyMail({ message: bad, reply: bad, origin: "https://example.com" }),
     ];
     for (const m of made) {
-      expect(m.html).not.toContain("<img");
+      expect(m.html).not.toContain("<img src=x");
       expect(m.html).toContain("&lt;img");
     }
     expect(newFeedbackMail({ kind: "idea", message: "one\r\nBcc: x@example.com", page: "", from: "a visitor", origin: "" }).subject).not.toMatch(/[\r\n]/);
+  });
+});
+
+describe("how emails look", () => {
+  const at = new Date("2026-12-24T19:22:00Z");
+  const all = {
+    code: mail,
+    reset: resetPasswordMail("ABCD2345", 15, SITE),
+    changed: passwordChangedMail(SITE),
+    welcome: welcomeMail(SITE),
+    login: loginMail({ device: "Chrome on Android", at, origin: SITE }),
+    idea: newFeedbackMail({ kind: "idea", message: "More colours", page: "/", from: "a seller", origin: SITE }),
+    reply: feedbackReplyMail({ message: "More colours", reply: "Done", origin: SITE }),
+  };
+
+  it("shows only pictures that exist, and says the sign's words when pictures are off", async () => {
+    for (const { html } of Object.values(all)) {
+      const pictures = [...html.matchAll(/<img src="https:\/\/example\.com(\/email\/[\w-]+\.png)\?v=\d+"/g)];
+      expect(pictures.length).toBe(html.split("<img").length - 1);
+      expect(pictures.length).toBeGreaterThan(0);
+      for (const [, file] of pictures) await access(path.join(process.cwd(), "public", file));
+      expect(html).toMatch(/<h1[^>]*><img [^>]*alt="[^"]+"/);
+    }
+  });
+
+  it("tells a seller which device logged in, when in Lagos, and what to do if it was not them", () => {
+    for (const body of [all.login.text, all.login.html]) {
+      expect(body).toContain("Chrome on Android");
+      expect(body).toMatch(/24 Dec, (<span[^>]*>)?8:22\spm, Lagos time/);
+      expect(body).toContain(`${SITE}/forgot-password`);
+    }
+  });
+
+  it("sends a new seller to set up the shop", () => {
+    expect(all.welcome.subject).toBe("Welcome to Katalog");
+    for (const body of [all.welcome.text, all.welcome.html]) expect(body).toContain(`${SITE}/welcome`);
+  });
+
+  it("keeps a code in one piece, so it can be copied", () => {
+    expect(all.code.html).toContain(">012345<");
+    expect(all.reset.html).toContain(">ABCD2345<");
   });
 });
 

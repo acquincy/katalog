@@ -110,7 +110,7 @@ export async function startSignUp(rawEmail: unknown, rawPassword: unknown, ip: s
 }
 
 /** The account is made here, once the code proves the address is theirs. */
-export async function finishSignUp(token: string, code: string): Promise<string> {
+export async function finishSignUp(token: string, code: string): Promise<{ sellerId: string; email: string }> {
   const row = await checkCode("sign_up", token, code);
   if (!row.password_hash) throw new Error("sign-up code without a password");
   const id = uuidv7();
@@ -125,7 +125,7 @@ export async function finishSignUp(token: string, code: string): Promise<string>
     if (isDuplicate(err)) throw new AccountError("Email in use. Sign in");
     throw err;
   }
-  return id;
+  return { sellerId: id, email: row.email };
 }
 
 /** A fresh code for whatever this browser was in the middle of. The old one stops working. */
@@ -196,6 +196,23 @@ export async function finishReset(token: string, code: string, rawPassword: unkn
     await audit(q, "account.password_changed", seller.id);
     return { sellerId: seller.id, email };
   });
+}
+
+/* ---------- emails that can be missed ---------- */
+
+/** Raise the first one with the email plan: on the free one, Resend sends 100 a day. */
+export const NOTICES_A_DAY = 50;
+export const NOTICES_A_SELLER = 6;
+
+/**
+ * Whether "welcome" or "you just logged in" may still go out today. A sign-up fails when its
+ * code cannot be sent, so these may never use up the day's emails. GATE: IDEA-WP-22-23
+ */
+export async function allowNotice(sellerId: string): Promise<boolean> {
+  return allowAll(query, [
+    ["notice", sellerId, NOTICES_A_SELLER, 24 * 60],
+    ["notice-all", "all", NOTICES_A_DAY, 24 * 60],
+  ]);
 }
 
 /* ---------- sessions ---------- */

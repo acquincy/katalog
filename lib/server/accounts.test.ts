@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { checkSignIn, createSession, endSession, finishReset, finishSignUp, resendCode, sessionSeller, startReset, startSignUp } from "./accounts";
+import { allowNotice, checkSignIn, createSession, endSession, finishReset, finishSignUp, resendCode, sessionSeller, startReset, startSignUp } from "./accounts";
 import { openLocal, query, setDatabase } from "./db/client";
 import { clearOldLimits, sha256 } from "./db/limits";
 import { addFeedback, allFeedback, answerFeedback, feedbackOf } from "./feedback-store";
@@ -9,7 +9,7 @@ const wrongFor = (code: string) => (code === "000000" ? "111111" : "000000");
 
 async function account(email: string): Promise<string> {
   const { token, code } = await startSignUp(email, PASSWORD, "test");
-  return finishSignUp(token, code);
+  return (await finishSignUp(token, code)).sellerId;
 }
 
 beforeAll(async () => {
@@ -27,7 +27,8 @@ describe("sign up", () => {
     const stored = JSON.stringify(await query("SELECT * FROM email_codes"));
     for (const secret of [sent.token, sent.code, PASSWORD]) expect(stored).not.toContain(`"${secret}"`);
 
-    const id = await finishSignUp(sent.token, sent.code);
+    const { sellerId: id, email } = await finishSignUp(sent.token, sent.code);
+    expect(email).toBe("amaka@example.com");
     expect(await checkSignIn("AMAKA@example.com", PASSWORD, "ip")).toBe(id);
     await expect(finishSignUp(sent.token, sent.code)).rejects.toThrow("Code expired");
     await expect(startSignUp("amaka@example.com", PASSWORD, "ip")).rejects.toThrow("Email in use");
@@ -67,6 +68,21 @@ describe("sign up", () => {
     await expect(startSignUp("nope", PASSWORD, "ip")).rejects.toThrow("Enter your email");
     await expect(startSignUp("a@b.co>, x@y.co", PASSWORD, "ip")).rejects.toThrow("Enter your email");
     await expect(startSignUp("short@example.com", "1234567", "ip")).rejects.toThrow("8+ characters");
+  });
+});
+
+describe("welcome and login emails", () => {
+  it("stop at six a day for one seller, and at fifty for everybody", async () => {
+    const sent = async (seller: string, tries: number) => {
+      let went = 0;
+      for (let i = 0; i < tries; i++) if (await allowNotice(seller)) went++;
+      return went;
+    };
+    expect(await sent("busy", 9)).toBe(6);
+    expect(await sent("other", 1)).toBe(1); // the busy one's extra tries cost nobody else
+    let all = 7;
+    for (let i = 0; i < 10; i++) all += await sent(`seller-${i}`, 6);
+    expect(all).toBe(50);
   });
 });
 
