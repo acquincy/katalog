@@ -1,5 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm run vercel-build",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "functions": {
+    "app/keep-awake/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "keep-photos-awake": {
+      "schedule": "0 */4 * * *",
+      "function": "keep-awake"
+    }
+  }
 }
