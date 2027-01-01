@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { diffDb } from "../audit";
 import type { Moderation, ShopRecord } from "../moderation";
 import type { Db, Product, PublicShop, Shop } from "../types";
@@ -14,6 +15,9 @@ export { uuidv7 };
 /**
  * What the screens read and write, for whichever seller this browser is signed in as. The
  * rows themselves are lib/server/db/shops.ts. GATE: IDEA-WP-22-19
+ *
+ * cache(): a layout, a page and its link preview each ask for the shop, and share one read.
+ * It lasts for that one page view and does nothing in an action, so nobody sees an old price.
  */
 
 /** The signed-in seller's id; throws when signed out. Every write starts here. */
@@ -85,7 +89,7 @@ export type TakenDown = { shop: string | null; products: Record<string, string> 
 export type ShopData = { shop: Shop; products: Product[]; takenDown: TakenDown };
 
 /** Everything the seller screens need in one read. null until the shop is set up. */
-export async function getShopData(): Promise<ShopData | null> {
+export const getShopData = cache(async (): Promise<ShopData | null> => {
   const db = await readDb();
   if (!db.shop) return null;
   const moderation = await readModeration(idsOf(db.shop, db.products));
@@ -100,7 +104,7 @@ export async function getShopData(): Promise<ShopData | null> {
       ),
     },
   };
-}
+});
 
 /**
  * What a customer may see: the shop and its live products only, less anything Katalog has
@@ -121,10 +125,10 @@ function publicView({ shop, products }: { shop: Shop; products: Product[] }, mod
 const idsOf = (shop: Shop, products: Product[]) => [shop.id, ...products.map((p) => p.id)];
 
 /** By its username now, or an old one, whose pages forward to the new. */
-export async function getPublicShop(slug: string): Promise<{ shop: PublicShop; products: Product[] } | null> {
+export const getPublicShop = cache(async (slug: string): Promise<{ shop: PublicShop; products: Product[] } | null> => {
   const db = await findShop(query, slug.toLowerCase());
   return db && publicView(db, await readModeration(idsOf(db.shop, db.products)));
-}
+});
 
 /** Every shop on the site, for the admin screens only. It does no checking: call it behind requireAdmin. */
 export async function readAllShops(): Promise<ShopRecord[]> {
